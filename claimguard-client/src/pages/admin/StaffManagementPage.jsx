@@ -37,6 +37,12 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import { ReferenceKpis, ReferenceRail } from '../../components/layout/ReferenceManagement';
+import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
+import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
+
 import { createStaff, fetchStaff } from '../../api/staffApi';
 import { mapAuthError } from '../../utils/authErrors';
 import { formatDate } from '../../utils/dates';
@@ -318,6 +324,8 @@ export default function StaffManagementPage() {
           </Button>
         }
       />
+      <ReferenceKpis items={[{label:'Total Staff',value:loading?'—':counts.total,icon:AssessmentOutlined,tone:'aqua'}, {label:'Doctors',value:loading?'—':counts.DOCTOR,icon:VerifiedOutlined,tone:'green'}, {label:'Billing Staff',value:loading?'—':counts.BILLING_STAFF,icon:ArticleOutlined,tone:'blue'}, {label:'Admins',value:loading?'—':counts.ADMIN,icon:ReportProblemOutlined,tone:'red'}]} />
+      <Box className="cg-reference-main"><Box className="cg-reference-workspace">
 
       {loadError && (
         <Alert
@@ -469,6 +477,10 @@ export default function StaffManagementPage() {
           </TableContainer>
         </Card>
       ) : null}
+
+      </Box>
+      <ReferenceRail title="Staff Overview" total={counts.total} items={[{label:'Doctors',value:counts.DOCTOR,color:'#13b29a'},{label:'Billing Staff',value:counts.BILLING_STAFF,color:'#4c8de6'},{label:'Admins',value:counts.ADMIN,color:'#f5a151'}]} actions={[{label:'Add Staff',onClick:openDrawer},{label:'Dashboard',to:'/admin/dashboard'},{label:'Rules',to:'/admin/rules'}]} />
+      </Box>
 
       <Drawer
         anchor="right"

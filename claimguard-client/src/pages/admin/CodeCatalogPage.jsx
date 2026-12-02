@@ -32,6 +32,12 @@ import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import LocalHospitalOutlined from '@mui/icons-material/LocalHospitalOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import { ReferenceKpis, ReferenceRail } from '../../components/layout/ReferenceManagement';
+import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
+import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
+
 import {
   createDiagnosisCode,
   createProcedureCode,
@@ -150,7 +156,7 @@ export default function CodeCatalogPage() {
   return (
     <>
       <PageHeader
-        title="Codes"
+        title="Procedure Codes"
         subtitle="Diagnosis and procedure codes used when billing staff build a claim"
         action={
           <Button
@@ -166,6 +172,8 @@ export default function CodeCatalogPage() {
           </Button>
         }
       />
+      <ReferenceKpis items={[{label:'Total Codes',value:loading?'—':diagnosisCodes.length+procedureCodes.length,icon:AssessmentOutlined,tone:'aqua'}, {label:'Diagnosis Codes',value:loading?'—':diagnosisCodes.length,icon:VerifiedOutlined,tone:'green'}, {label:'Procedure Codes',value:loading?'—':procedureCodes.length,icon:ArticleOutlined,tone:'blue'}, {label:'With Category',value:loading?'—':[...diagnosisCodes,...procedureCodes].filter(c=>c.category?.trim()).length,icon:ReportProblemOutlined,tone:'red'}]} />
+      <Box className="cg-reference-main"><Box className="cg-reference-workspace">
 
       <Tabs
         value={tab}
@@ -252,6 +260,10 @@ export default function CodeCatalogPage() {
           </Card>
         </Stack>
       ) : null}
+
+      </Box>
+      <ReferenceRail title="Code Overview" total={diagnosisCodes.length+procedureCodes.length} items={[{label:'Diagnosis',value:diagnosisCodes.length,color:'#11a98d'},{label:'Procedure',value:procedureCodes.length,color:'#4c8de6'}]} actions={[{label:'Add Code',onClick:()=>{setForm(EMPTY_FORM);setFormError(null);setDrawerOpen(true);}},{label:'Claims',to:'/admin/claims'},{label:'Rules',to:'/admin/rules'}]} />
+      </Box>
 
       <Drawer
         anchor="right"

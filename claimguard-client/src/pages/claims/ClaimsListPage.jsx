@@ -24,6 +24,12 @@ import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import { ReferenceKpis, ReferenceRail } from '../../components/layout/ReferenceManagement';
+import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
+import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
+
 import { useAuth } from '../../context/AuthContext';
 import { fetchClaims } from '../../api/claimsApi';
 import { formatDate } from '../../utils/dates';
@@ -184,7 +190,7 @@ export default function ClaimsListPage() {
   return (
     <>
       <PageHeader
-        title="All Claims"
+        title={user?.role === 'ADMIN' ? 'Claims Management' : 'All Claims'}
         subtitle={
           user?.role === 'DOCTOR'
             ? 'Read-only view of every claim in your clinic'
@@ -203,6 +209,8 @@ export default function ClaimsListPage() {
           ) : null
         }
       />
+      <ReferenceKpis items={[{label:'Total Claims',value:loading?'—':claims.length,icon:AssessmentOutlined,tone:'aqua'}, {label:'Clean Claims',value:loading?'—':claims.filter(c=>c.status==='CHECKED_CLEAN'||c.status==='APPROVED').length,icon:VerifiedOutlined,tone:'green'}, {label:'Flagged Claims',value:loading?'—':claims.filter(c=>c.status==='CHECKED_FLAGGED'||c.status==='DENIED').length,icon:ReportProblemOutlined,tone:'red'}, {label:'Draft Claims',value:loading?'—':claims.filter(c=>c.status==='DRAFT').length,icon:ArticleOutlined,tone:'blue'}]} />
+      <Box className="cg-reference-main"><Box className="cg-reference-workspace">
 
       {loadError && (
         <Alert
@@ -337,6 +345,10 @@ export default function ClaimsListPage() {
           </TableContainer>
         </Card>
       ) : null}
+      </Box>
+      <ReferenceRail title="Claims Overview" total={claims.length} items={[{label:'Clean',value:claims.filter(c=>c.status==='CHECKED_CLEAN'||c.status==='APPROVED').length,color:'#0dab84'},{label:'Flagged',value:claims.filter(c=>c.status==='CHECKED_FLAGGED'||c.status==='DENIED').length,color:'#f05f66'},{label:'Other',value:claims.filter(c=>!['CHECKED_CLEAN','APPROVED','CHECKED_FLAGGED','DENIED'].includes(c.status)).length,color:'#4287e6'}]} actions={[...(user?.role==='BILLING_STAFF'?[{label:'New Claim',to:'/billing/new-claim'}]:[]),...(user?.role==='ADMIN'?[{label:'Patients',to:'/admin/patients'}]:user?.role==='DOCTOR'?[{label:'Patients',to:'/doctor/patients'}]:[]),{label:'All Claims',to:basePath},...(user?.role==='ADMIN'?[{label:'Rules',to:'/admin/rules'}]:[])]} />
+      </Box>
+
     </>
   );
 }
