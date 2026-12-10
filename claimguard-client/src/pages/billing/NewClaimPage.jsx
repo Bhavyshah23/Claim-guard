@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -256,7 +255,6 @@ function SubmittedCard({ claim, onReset }) {
 }
 
 export default function NewClaimPage() {
-  const navigate = useNavigate();
   const [lookups, setLookups] = useState(INITIAL_LOOKUPS);
   const [lookupErrors, setLookupErrors] = useState({});
   const [lookupLoading, setLookupLoading] = useState(true);
@@ -346,7 +344,11 @@ export default function NewClaimPage() {
     setSubmitting(true);
     try {
       const created = await createClaim(payload);
-      navigate(`/billing/claims/${created.id}`);
+      setClaim(created);
+      setCheckResult(null);
+      setDetailsExpanded(false);
+      showSnackbar('Claim created successfully', 'success');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       showSnackbar(extractRequestError(error), 'error');
     } finally {
@@ -388,6 +390,23 @@ export default function NewClaimPage() {
   return (
     <>
       <PageHeader title="New Claim" subtitle="Enter claim details to run a pre-submission risk check" />
+
+      <Card className="cg-form-section" sx={{ p: { xs: 2, sm: 2.5 }, mb: 3, bgcolor: 'rgba(255,255,255,.96)' }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.8, sm: 2 }} alignItems={{ xs: 'stretch', sm: 'center' }}>
+          {[
+            { number: 1, label: 'Claim Details', active: !claim || detailsExpanded },
+            { number: 2, label: 'Risk Screening', active: Boolean(claim && !checkResult && !detailsExpanded && EDITABLE_STATUSES.includes(claim.status)) },
+            { number: 3, label: 'Review & Submit', active: Boolean(claim && !detailsExpanded && (checkResult || !EDITABLE_STATUSES.includes(claim.status))) },
+          ].map(({ number, label, active }) => (
+            <Box className="cg-workflow-step" data-active={active} key={number}>
+              <Box className="cg-workflow-step-number">{number}</Box>
+              <Typography sx={{ fontWeight: active ? 800 : 600, fontSize: 13.5, color: active ? '#075d59' : 'text.secondary' }}>
+                {label}
+              </Typography>
+            </Box>
+          ))}
+        </Stack>
+      </Card>
 
       <Box sx={{ display: detailsExpanded ? 'block' : 'none' }}>
         {lookupLoading ? (

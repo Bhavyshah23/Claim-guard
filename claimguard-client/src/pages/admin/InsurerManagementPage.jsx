@@ -31,6 +31,12 @@ import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import { ReferenceKpis, ReferenceRail } from '../../components/layout/ReferenceManagement';
+import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
+import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
+
 import { createInsurer, deleteInsurer, fetchInsurers, updateInsurer } from '../../api/insurersApi';
 import { extractRequestError } from '../../utils/requestErrors';
 
@@ -141,7 +147,7 @@ export default function InsurerManagementPage() {
   return (
     <>
       <PageHeader
-        title="Insurers"
+        title="Insurers Management"
         subtitle="Insurance companies your clinic bills against"
         action={
           <Button variant="contained" startIcon={<AddCircleOutlined />} onClick={openCreate}>
@@ -149,6 +155,8 @@ export default function InsurerManagementPage() {
           </Button>
         }
       />
+      <ReferenceKpis items={[{label:'Total Insurers',value:loading?'—':insurers.length,icon:AssessmentOutlined,tone:'aqua'}, {label:'With Rule Notes',value:loading?'—':insurers.filter(i=>i.rulesNotes?.trim()).length,icon:VerifiedOutlined,tone:'green'}, {label:'Without Notes',value:loading?'—':insurers.filter(i=>!i.rulesNotes?.trim()).length,icon:ReportProblemOutlined,tone:'red'}, {label:'Notes Coverage',value:loading?'—':`${insurers.length?Math.round(insurers.filter(i=>i.rulesNotes?.trim()).length/insurers.length*100):0}%`,icon:AssessmentOutlined,tone:'blue'}]} />
+      <Box className="cg-reference-main"><Box className="cg-reference-workspace">
 
       {loadError && (
         <Alert severity="error" sx={{ mb: 3 }}>
@@ -225,6 +233,10 @@ export default function InsurerManagementPage() {
           </Card>
         </Stack>
       ) : null}
+
+      </Box>
+      <ReferenceRail title="Insurer Overview" total={insurers.length} items={[{label:'With Notes',value:insurers.filter(i=>i.rulesNotes?.trim()).length,color:'#11ad8d'},{label:'Without Notes',value:insurers.filter(i=>!i.rulesNotes?.trim()).length,color:'#4994e7'}]} actions={[{label:'Add Insurer',onClick:openCreate},{label:'Claims',to:'/admin/claims'},{label:'Dashboard',to:'/admin/dashboard'}]} />
+      </Box>
 
       <Drawer
         anchor="right"

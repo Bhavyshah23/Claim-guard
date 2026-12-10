@@ -20,12 +20,15 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
+import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined';
+import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/layout/PageHeader';
 import { confirmClaim, fetchClaims } from '../../api/claimsApi';
 import { extractRequestError } from '../../utils/requestErrors';
 import { formatDate } from '../../utils/dates';
 import ClaimCard from './ClaimCard';
+import { ReferenceRail } from '../../components/layout/ReferenceManagement';
 
 function ClaimSkeleton() {
   return (
@@ -172,6 +175,32 @@ export default function MyClaimsPage() {
         </Alert>
       )}
 
+      {!loading && !loadError && (
+        <Box className="cg-doctor-summary">
+          {[
+            { label: 'My Total Claims', value: claims.filter(isMine).length, icon: AssignmentOutlined, bg: '#e5f4fa', fg: '#0b6880' },
+            { label: 'Awaiting Confirmation', value: awaiting.length, icon: PendingActionsOutlined, bg: '#fff4df', fg: '#a86b05' },
+            { label: 'Already Confirmed', value: confirmedClaims.length, icon: TaskAltOutlined, bg: '#e5f7ed', fg: '#148354' },
+            { label: 'Other Claims', value: claims.length - claims.filter(isMine).length, icon: AssignmentOutlined, bg: '#eaf2ff', fg: '#275bc1' },
+          ].map(({ label, value, icon: Icon, bg, fg }) => (
+            <Card className="cg-workflow-stat" key={label} sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box sx={{ bgcolor: bg, color: fg, p: 1.35, borderRadius: 2, display: 'flex' }}>
+                <Icon sx={{ fontSize: 25 }} />
+              </Box>
+              <Box>
+                <Typography sx={{ fontWeight: 800, fontSize: 24, color: 'text.primary', lineHeight: 1.1 }}>
+                  {value}
+                </Typography>
+                <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 0.5, fontWeight: 600 }}>
+                  {label}
+                </Typography>
+              </Box>
+            </Card>
+          ))}
+        </Box>
+      )}
+
+      <Box className="cg-reference-main"><Box className="cg-reference-workspace cg-doctor-review-panel">
       {loading ? (
         <Stack spacing={2.5}>
           <ClaimSkeleton />
@@ -288,6 +317,12 @@ export default function MyClaimsPage() {
           )}
         </>
       )}
+      </Box>
+      <ReferenceRail title="My Claims Overview" total={claims.filter(isMine).length} items={[
+        {label:'Awaiting',value:awaiting.length,color:'#f1ab33'},
+        {label:'Confirmed',value:confirmedClaims.length,color:'#00a98e'},
+      ]} actions={[{label:'All Claims',to:'/doctor/claims'},{label:'Patients',to:'/doctor/patients'}]}/>
+      </Box>
 
       <Dialog open={Boolean(confirmingClaim)} onClose={closeConfirm} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 18, fontWeight: 700 }}>Confirm this claim?</DialogTitle>

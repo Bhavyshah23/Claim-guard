@@ -23,8 +23,16 @@ import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
-import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import PageHeader from '../../components/layout/PageHeader';
+import { ReferenceKpis } from '../../components/layout/ReferenceManagement';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import AddCircleOutlined from '@mui/icons-material/AddCircleOutlined';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
+import DonutLargeOutlined from '@mui/icons-material/DonutLargeOutlined';
+import TrendingUpOutlined from '@mui/icons-material/TrendingUpOutlined';
+import { fetchPatients } from '../../api/patientsApi';
 import { fetchClaims } from '../../api/claimsApi';
 import { formatDate } from '../../utils/dates';
 import { riskScoreColor, SEVERITY_META } from '../../utils/severity';
@@ -95,6 +103,46 @@ function FlagTooltip({ active, payload }) {
         {entry.count} ×
       </Typography>
     </Box>
+  );
+}
+
+function StatCard({ label, value, icon: Icon, accent, bg }) {
+  return (
+    <Card
+      sx={{
+        p: 2.5,
+        position: 'relative',
+        transition: 'transform 200ms ease, box-shadow 200ms ease',
+        '&:hover': {
+          transform: 'translateY(-2px)',
+          boxShadow: '0 10px 24px rgba(15, 23, 42, 0.10)',
+        },
+      }}
+    >
+      <Box
+        sx={{
+          position: 'absolute',
+          top: 16,
+          right: 16,
+          width: 40,
+          height: 40,
+          borderRadius: '50%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          bgcolor: bg,
+          color: accent,
+        }}
+      >
+        <Icon sx={{ fontSize: 20 }} />
+      </Box>
+      <Typography data-tabular="true" sx={{ fontSize: 32, fontWeight: 700, lineHeight: 1.15 }}>
+        {value}
+      </Typography>
+      <Typography sx={{ mt: 0.5, fontSize: 13.5, fontWeight: 600, color: 'text.secondary' }}>
+        {label}
+      </Typography>
+    </Card>
   );
 }
 
@@ -185,6 +233,7 @@ function DashboardSkeleton() {
 export default function DashboardPage() {
   const navigate = useNavigate();
   const [claims, setClaims] = useState([]);
+  const [patientCount, setPatientCount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
@@ -204,6 +253,30 @@ export default function DashboardPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    fetchPatients()
+      .then((list) => { if (alive) setPatientCount(list.length); })
+      .catch(() => { /* Patient count unavailable: show dash, never invent values. */ });
+    return () => { alive = false; };
+  }, []);
+
+  const trendData = useMemo(() => {
+    const now = new Date();
+    const counts = new Map();
+    claims.forEach((claim) => {
+      const d = new Date(claim.createdAt);
+      if (Number.isNaN(d.getTime())) return;
+      const day = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      counts.set(day, (counts.get(day) ?? 0) + 1);
+    });
+    return Array.from({length:30}, (_, index) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (29-index));
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      return {day:d.toLocaleDateString('en-US',{month:'short',day:'numeric'}),count:counts.get(key)??0};
+    });
+  }, [claims]);
 
   const stats = useMemo(() => {
     const byStatus = {};
@@ -245,13 +318,6 @@ export default function DashboardPage() {
       clean: byStatus.CHECKED_CLEAN ?? 0,
       flagged: byStatus.CHECKED_FLAGGED ?? 0,
       draft: byStatus.DRAFT ?? 0,
-      submitted: byStatus.SUBMITTED ?? 0,
-      approved: byStatus.APPROVED ?? 0,
-      waiting: claims.filter(
-        (claim) =>
-          ['DRAFT', 'CHECKED_CLEAN', 'CHECKED_FLAGGED'].includes(claim.status) &&
-          (claim.doctors ?? []).some((doctor) => !doctor.confirmed)
-      ).length,
       statusData,
       flagData,
       recent: [...claims]
@@ -269,6 +335,13 @@ export default function DashboardPage() {
       .then(setClaims)
       .catch(setLoadError)
       .finally(() => setLoading(false));
+  };
+
+  const summaryValues = {
+    total: stats.total,
+    clean: stats.clean,
+    flagged: stats.flagged,
+    draft: stats.draft,
   };
 
   if (loading) {
@@ -335,277 +408,118 @@ export default function DashboardPage() {
     );
   }
 
+  const statusCount = (key) => stats.statusData.find(s => s.status===key)?.value ?? 0;
+  const cleanTotal = statusCount('CHECKED_CLEAN') + statusCount('APPROVED');
+  const flaggedTotal = statusCount('CHECKED_FLAGGED') + statusCount('DENIED');
+  const otherTotal = Math.max(0, stats.total-cleanTotal-flaggedTotal);
+  const donutData = [
+    {status:'Clean', value:cleanTotal,color:'#00a985'},
+    {status:'Flagged', value:flaggedTotal,color:'#f26470'},
+    {status:'Other', value:otherTotal,color:'#4e9df0'},
+  ].filter(item=>item.value>0);
+
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="Overview of your clinic's claim activity" />
-
-      <Box sx={{ display: 'grid', gap: 2.5 }}>
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 2,
-          gridTemplateColumns: { xs: '1fr', lg: '1.6fr 1fr 1fr' },
-          gridTemplateAreas: {
-            xs: '"hero" "flagged" "waiting" "submitted" "approved"',
-            lg: '"hero flagged waiting" "hero submitted approved"',
-          },
-        }}
-      >
-        <Card
-          sx={{
-            gridArea: 'hero',
-            p: { xs: 3, sm: 4 },
-            minHeight: { lg: 280 },
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            bgcolor: '#0F766E',
-            color: '#FFFFFF',
-            border: 'none',
-          }}
-        >
-          <Typography sx={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.75)' }}>
-            Caught before submission
-          </Typography>
-          <Box>
-            <Typography data-tabular="true" sx={{ fontSize: { xs: 64, sm: 84 }, fontWeight: 800, lineHeight: 0.9 }}>
-              {stats.flagged}
-            </Typography>
-            <Typography sx={{ mt: 1.5, fontSize: 16, maxWidth: 360, color: 'rgba(255,255,255,0.88)' }}>
-              Flagged claims your clinic can still fix before they go to a payer.
-            </Typography>
+      <PageHeader title="Dashboard" subtitle="Overview of claims, patients, and system activity." />
+      <ReferenceKpis items={[
+        {label:'Total Claims', value:stats.total,icon:AssignmentOutlined,tone:'aqua'},
+        {label:'Clean Claims', value:cleanTotal,icon:CheckCircleOutlined,tone:'green'},
+        {label:'Flagged Claims', value:flaggedTotal,icon:ErrorOutlineOutlined,tone:'red'},
+        {label:'Total Patients', value:patientCount ?? '—',icon:PeopleOutlined,tone:'blue'},
+      ]} />
+      <Box className="cg-dashboard-grid" sx={{mb:1.75}}>
+        <Card className="cg-dashboard-surface cg-dashboard-trend">
+          <Stack direction="row" alignItems="center" spacing={1} sx={{mb:1.25}}>
+            <TrendingUpOutlined sx={{color:'#008b80',fontSize:21}} />
+            <Typography sx={{color:'#08293d',fontWeight:800,fontSize:14}}>Claims Trend (Last 30 Days)</Typography>
+          </Stack>
+          <Box sx={{height:230}}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={trendData} margin={{top:12,right:18,bottom:0,left:-25}}>
+                <defs><linearGradient id="claimTrendFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00bcae" stopOpacity={.32}/><stop offset="100%" stopColor="#00bcae" stopOpacity={.03}/></linearGradient></defs>
+                <CartesianGrid stroke="#dceef1" strokeDasharray="3 4" vertical={false}/>
+                <XAxis dataKey="day" tick={{fontSize:10,fill:'#4c6b7b'}} tickLine={false} axisLine={false} minTickGap={22}/>
+                <YAxis allowDecimals={false} tick={{fontSize:10,fill:'#4c6b7b'}} tickLine={false} axisLine={false}/>
+                <Tooltip cursor={{stroke:'#0abcae',strokeDasharray:'4 4'}} />
+                <Area type="monotone" dataKey="count" name="Claims" stroke="#00a994" strokeWidth={2.7} fill="url(#claimTrendFade)" activeDot={{r:4}}/>
+              </AreaChart>
+            </ResponsiveContainer>
           </Box>
         </Card>
-        {[
-          { key: 'flagged', label: 'Flagged', value: stats.flagged, color: '#DC2626', bg: '#FEF2F2' },
-          { key: 'waiting', label: 'Waiting for doctor', value: stats.waiting, color: '#D97706', bg: '#FFFBEB' },
-          { key: 'submitted', label: 'Submitted', value: stats.submitted, color: '#2563EB', bg: '#EFF6FF' },
-          { key: 'approved', label: 'Approved', value: stats.approved, color: '#16A34A', bg: '#F0FDF4' },
-        ].map((item) => (
-          <Card
-            key={item.key}
-            sx={{
-              gridArea: item.key,
-              p: 2.5,
-              bgcolor: item.bg,
-              borderColor: 'transparent',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: 132,
-            }}
-          >
-            <Typography sx={{ fontSize: 13, fontWeight: 700, color: item.color }}>{item.label}</Typography>
-            <Typography data-tabular="true" sx={{ fontSize: 40, fontWeight: 800, color: item.color, lineHeight: 1 }}>
-              {item.value}
-            </Typography>
-          </Card>
-        ))}
-      </Box>
-
-      <Grid container spacing={2.5}>
-          <Grid item xs={12} lg={6}>
-            <Card sx={{ p: { xs: 2.5, sm: 3 } }}>
-              <Typography sx={{ fontSize: 16, fontWeight: 700 }}>Claims by Status</Typography>
-              <Box sx={{ position: 'relative', height: 260, mt: 1.5 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={stats.statusData}
-                      dataKey="value"
-                      nameKey="status"
-                      innerRadius="62%"
-                      outerRadius="86%"
-                      paddingAngle={3}
-                      cornerRadius={4}
-                      stroke="none"
-                    >
-                      {stats.statusData.map((entry) => (
-                        <Cell key={entry.status} fill={STATUS_DONUT[entry.status] ?? '#64748B'} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<StatusTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <Typography data-tabular="true" sx={{ fontSize: 30, fontWeight: 700, lineHeight: 1 }}>
-                    {stats.total}
-                  </Typography>
-                  <Typography sx={{ mt: 0.5, fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>
-                    Total claims
-                  </Typography>
-                </Box>
-              </Box>
-              <Stack
-                direction="row"
-                spacing={2}
-                flexWrap="wrap"
-                useFlexGap
-                sx={{ mt: 2, justifyContent: 'center', rowGap: 1 }}
-              >
-                {stats.statusData.map((entry) => {
-                  const meta = STATUS_BADGE[entry.status] ?? { label: entry.status };
-                  return (
-                    <Stack key={entry.status} direction="row" spacing={0.75} alignItems="center">
-                      <Box
-                        sx={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: '50%',
-                          bgcolor: STATUS_DONUT[entry.status] ?? '#64748B',
-                        }}
-                      />
-                      <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
-                        <Box component="span" data-tabular="true" sx={{ color: 'text.primary', fontWeight: 600 }}>
-                          {entry.value}
-                        </Box>{' '}
-                        {meta.label}
-                      </Typography>
-                    </Stack>
-                  );
-                })}
-              </Stack>
-            </Card>
-          </Grid>
-
-          <Grid item xs={12} lg={6}>
-            <Card sx={{ p: { xs: 2.5, sm: 3 }, height: '100%' }}>
-              <Typography sx={{ fontSize: 16, fontWeight: 700 }}>Most Common Risk Flags</Typography>
-              {stats.flagData.length === 0 ? (
-                <Box
-                  sx={{
-                    py: 7,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    textAlign: 'center',
-                    height: '100%',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ShieldOutlined sx={{ fontSize: 44, color: '#CBD5E1' }} />
-                  <Typography sx={{ mt: 2, fontSize: 15, fontWeight: 600, color: 'text.secondary', maxWidth: 340 }}>
-                    No risk flags recorded yet — run a check on a claim to see this populate
-                  </Typography>
-                </Box>
-              ) : (
-                <Box sx={{ height: Math.max(220, stats.flagData.length * 46), mt: 1 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={stats.flagData}
-                      layout="vertical"
-                      margin={{ top: 4, right: 8, bottom: 4, left: 0 }}
-                    >
-                      <XAxis type="number" hide />
-                      <YAxis
-                        type="category"
-                        dataKey="shortName"
-                        width={190}
-                        tickLine={false}
-                        axisLine={false}
-                        tick={{ fontSize: 12.5, fill: '#334155', fontWeight: 600 }}
-                      />
-                      <Tooltip content={<FlagTooltip />} cursor={{ fill: 'rgba(241, 245, 249, 0.6)' }} />
-                      <Bar dataKey="count" radius={[0, 6, 6, 0]} barSize={18}>
-                        {stats.flagData.map((entry) => (
-                          <Cell
-                            key={entry.ruleName}
-                            fill={SEVERITY_META[entry.severity]?.color ?? SEVERITY_META.LOW.color}
-                          />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </Box>
-              )}
-            </Card>
-          </Grid>
-        </Grid>
-
-        <Card sx={{ overflow: 'hidden' }}>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 1,
-              px: { xs: 2.5, sm: 3 },
-              pt: 2.5,
-              pb: 1.5,
-            }}
-          >
-            <Typography sx={{ fontSize: 16, fontWeight: 700 }}>Recent Claims</Typography>
-            <Button
-              component={RouterLink}
-              to="/admin/claims"
-              size="small"
-              endIcon={<ArrowForwardOutlined sx={{ fontSize: 16 }} />}
-              sx={{ color: 'text.secondary' }}
-            >
-              View All
-            </Button>
+        <Card className="cg-dashboard-surface cg-dashboard-donut">
+          <Stack direction="row" alignItems="center" spacing={1} sx={{mb:.7}}>
+            <DonutLargeOutlined sx={{color:'#008b80',fontSize:21}} />
+            <Typography sx={{color:'#08293d',fontWeight:800,fontSize:14}}>Claim Risk Distribution</Typography>
+          </Stack>
+          <Box sx={{position:'relative',height:205}}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart><Pie data={donutData} dataKey="value" nameKey="status" innerRadius="59%" outerRadius="83%" paddingAngle={3} stroke="none">
+                {donutData.map(d=><Cell key={d.status} fill={d.color}/>) }
+              </Pie><Tooltip/></PieChart>
+            </ResponsiveContainer>
+            <Box sx={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',pointerEvents:'none',flexDirection:'column'}}>
+              <Typography sx={{fontSize:27,fontWeight:850,lineHeight:1,color:'#092c3b'}}>{stats.total}</Typography>
+              <Typography sx={{fontSize:10.5,color:'#526b79'}}>Claims</Typography>
+            </Box>
           </Box>
+          <Stack direction="row" justifyContent="center" gap={1.5} flexWrap="wrap">
+            {[{label:'Clean',value:cleanTotal,color:'#00a985'},{label:'Flagged',value:flaggedTotal,color:'#f26470'},{label:'Other',value:otherTotal,color:'#4e9df0'}].map(d=>(
+              <Stack key={d.label} direction="row" alignItems="center" spacing={.6}>
+                <Box sx={{width:8,height:8,borderRadius:'50%',bgcolor:d.color}}/><Typography sx={{fontSize:11,color:'#31546a'}}>{d.label} <b>{d.value}</b></Typography>
+              </Stack>
+            ))}
+          </Stack>
+        </Card>
+      </Box>
+      <Box className="cg-dashboard-bottom">
+        <Card sx={{overflow:'hidden'}}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{px:2.25,pt:1.9,pb:1}}>
+            <Typography sx={{fontWeight:800,fontSize:14,color:'#092c3c'}}>Recent Claims</Typography>
+            <Button component={RouterLink} to="/admin/claims" endIcon={<ArrowForwardOutlined/>} size="small">View All</Button>
+          </Stack>
           <TableContainer>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ pl: 3 }}>Patient</TableCell>
-                  <TableCell>Insurer</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Risk Score</TableCell>
-                  <TableCell sx={{ pr: 3 }}>Date</TableCell>
-                </TableRow>
-              </TableHead>
+            <Table size="small">
+              <TableHead><TableRow><TableCell>Claim ID</TableCell><TableCell>Patient</TableCell><TableCell>Insurer</TableCell><TableCell>Risk Score</TableCell><TableCell>Status</TableCell><TableCell>Date</TableCell></TableRow></TableHead>
               <TableBody>
-                {stats.recent.map((claim) => {
-                  const status = STATUS_BADGE[claim.status] ?? {
-                    label: claim.status,
-                    color: '#64748B',
-                    background: '#F1F5F9',
-                  };
-                  return (
-                    <TableRow
-                      key={claim.id}
-                      hover
-                      onClick={() => navigate(`/admin/claims/${claim.id}`)}
-                      sx={{ cursor: 'pointer' }}
-                    >
-                      <TableCell sx={{ pl: 3, py: 1.25 }}>
-                        <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{claim.patientName}</Typography>
-                      </TableCell>
-                      <TableCell sx={{ py: 1.25, color: 'text.secondary', fontSize: 13.5 }}>
-                        {claim.insurerName}
-                      </TableCell>
-                      <TableCell sx={{ py: 1.25 }}>
-                        <Chip
-                          size="small"
-                          label={status.label}
-                          sx={{ bgcolor: status.background, color: status.color, fontWeight: 700 }}
-                        />
-                      </TableCell>
-                      <TableCell sx={{ py: 1.25 }}>
-                        <RiskScoreCell score={claim.riskScore} />
-                      </TableCell>
-                      <TableCell sx={{ py: 1.25, color: 'text.secondary', fontSize: 13.5, pr: 3 }}>
-                        {formatDate(claim.dateOfService)}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                {stats.recent.slice(0,7).map(claim=>(
+                  <TableRow key={claim.id} hover onClick={()=>navigate(`/admin/claims/${claim.id}`)} sx={{cursor:'pointer'}}>
+                    <TableCell sx={{color:'#02796d',fontWeight:800}}>CLM-{claim.id}</TableCell>
+                    <TableCell>{claim.patientName ?? '—'}</TableCell>
+                    <TableCell>{claim.insurerName ?? '—'}</TableCell>
+                    <TableCell><RiskScoreCell score={claim.riskScore}/></TableCell>
+                    <TableCell><Chip size="small" label={STATUS_BADGE[claim.status]?.label ?? claim.status} sx={{bgcolor:STATUS_BADGE[claim.status]?.background ?? '#eef2f6',color:STATUS_BADGE[claim.status]?.color ?? '#546473',fontWeight:750}}/></TableCell>
+                    <TableCell sx={{whiteSpace:'nowrap'}}>{formatDate(claim.createdAt)}</TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           </TableContainer>
+        </Card>
+        <Card className="cg-dashboard-surface">
+          <Stack direction="row" alignItems="center" spacing={1} sx={{mb:1.5}}>
+            <ShieldOutlined sx={{color:'#008b80',fontSize:20}}/>
+            <Typography sx={{color:'#092c3c',fontSize:14,fontWeight:800}}>Quick Actions</Typography>
+          </Stack>
+          <Box className="cg-reference-actions">
+            {[
+              {label:'View Claims',to:'/admin/claims',icon:AssignmentOutlined},
+              {label:'Patients',to:'/admin/patients',icon:PeopleOutlined},
+              {label:'Rule Configuration',to:'/admin/rules',icon:SettingsOutlined},
+              {label:'Procedure Codes',to:'/admin/codes',icon:ArticleOutlined},
+            ].map(item=><Button key={item.label} className="cg-reference-action" component={RouterLink} to={item.to} startIcon={<item.icon/>}>{item.label}</Button>)}
+          </Box>
+          <Stack direction="row" alignItems="center" spacing={1} sx={{mt:2.5,mb:.75}}>
+            <ErrorOutlineOutlined sx={{color:'#da5964',fontSize:20}}/>
+            <Typography sx={{fontWeight:800,fontSize:13,color:'#092c3c'}}>Common Risk Flags</Typography>
+          </Stack>
+          {stats.flagData.length===0 ? (
+            <Typography sx={{fontSize:12,color:'#527081'}}>No risk flags recorded yet.</Typography>
+          ) : stats.flagData.slice(0,5).map(flag=>(
+            <Stack key={flag.ruleName} direction="row" justifyContent="space-between" gap={1} sx={{py:.65,borderBottom:'1px solid #e7f1f3'}}>
+              <Typography sx={{fontSize:11.5,color:'#335263'}}>{flag.shortName}</Typography>
+              <Typography sx={{fontWeight:800,color:'#d65f68',fontSize:11.5}}>{flag.count}</Typography>
+            </Stack>
+          ))}
         </Card>
       </Box>
     </>

@@ -1,0 +1,127 @@
+﻿/* ClaimGuard premium admin skin. Visual-only: no backend or interaction changes. */
+.cg-admin-shell { background: #e8f7fc !important; }
+.cg-admin-shell .MuiDrawer-paper { background: linear-gradient(155deg,#002f38,#00464a 65%,#007c76) !important; }
+.cg-admin-main { position:relative; isolation:isolate; min-height:calc(100vh - 64px); background: linear-gradient(120deg,rgba(244,251,255,.92),rgba(219,244,252,.78) 55%,rgba(222,250,247,.9)); }
+.cg-admin-main:before {content:'';position:absolute;inset:0 0 auto 0;height:230px;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 75% 0%,rgba(69,214,208,.36),transparent 55%),linear-gradient(155deg,transparent 45%,rgba(59,202,200,.13) 46%,rgba(59,202,200,.08) 52%,transparent 53%);}
+.cg-admin-main:after {content:'';position:fixed;bottom:0;right:0;left:236px;height:105px;pointer-events:none;z-index:-1;opacity:.62;background:radial-gradient(ellipse 85% 55% at 80% 115%,rgba(9,192,181,.47) 0%,rgba(9,192,181,.20) 52%,transparent 53%),radial-gradient(ellipse 85% 75% at 32% 128%,rgba(30,175,197,.22) 0%,rgba(30,175,197,.15) 55%,transparent 56%);}
+.cg-admin-main > .MuiBox-root {max-width:1600px !important;}
+.cg-admin-main .MuiCard-root,.cg-admin-main .MuiPaper-root:not(.MuiMenu-paper):not(.MuiDrawer-paper):not(.MuiDialog-paper) {border-radius:18px; border:1px solid rgba(173,222,232,.68);box-shadow:0 7px 18px rgba(14,89,110,.09),0 2px 4px rgba(14,89,110,.05);}
+.cg-admin-main .MuiCard-root {background:rgba(255,255,255,.94);}
+.cg-admin-main .MuiTableContainer-root {border-radius:12px;overflow:auto;}
+.cg-admin-main .MuiTableHead-root .MuiTableCell-root {background:#eff6fa;color:#173b52;font-weight:750;}
+.cg-admin-main .MuiTableBody-root .MuiTableRow-root:nth-of-type(even) {background:rgba(235,246,250,.44);}
+.cg-admin-main .MuiTableBody-root .MuiTableRow-root:hover {background:rgba(204,245,241,.48);}
+.cg-admin-main .MuiButton-containedPrimary {background:linear-gradient(115deg,#00776f,#00a99d);border-radius:11px;box-shadow:0 5px 12px rgba(0,122,114,.15);}
+.cg-admin-main .MuiButton-containedPrimary:hover {background:linear-gradient(115deg,#00635e,#008e87);}
+.cg-admin-main .MuiOutlinedInput-root {border-radius:11px;background:rgba(255,255,255,.9);}
+.cg-admin-main h1 {color:#081b30;font-weight:800;letter-spacing:-.035em;}
+.cg-admin-main .MuiChip-root {font-weight:750;}
+.cg-top-search {display:flex;align-items:center;gap:10px;padding:9px 15px;border-radius:13px;background:rgba(255,255,255,.9);border:1px solid #cbe4ee;box-shadow:0 3px 12px rgba(16,80,103,.08);}
+@media(max-width:899px){.cg-admin-main:after{left:0}.cg-top-search{display:none}}
+@media(prefers-reduced-motion:reduce){.cg-admin-shell *{transition:none !important}}
+.cg-admin-main:before {background-image:url('../../assets/hospital-accent.svg'),radial-gradient(ellipse at 75% 0%,rgba(69,214,208,.36),transparent 55%),linear-gradient(155deg,transparent 45%,rgba(59,202,200,.13) 46%,rgba(59,202,200,.08) 52%,transparent 53%);background-repeat:no-repeat;background-position:right 2% top 0,center,center;background-size:380px 180px,auto,auto;}
+.cg-admin-main > .MuiBox-root > .MuiBox-root:first-child:has(h1) {position:relative;min-height:78px;padding-top:6px;}
+
+
+/* Doctor and Billing Staff reuse the approved Admin theme rather than a separate skin. */
+.cg-role-doctor .cg-admin-main,
+.cg-role-billing-staff .cg-admin-main { min-height:calc(100vh - 64px); }
+.cg-role-doctor .cg-admin-main > .MuiBox-root,
+.cg-role-billing-staff .cg-admin-main > .MuiBox-root { padding-bottom:24px; }
+.cg-role-doctor .MuiCard-root,
+.cg-role-billing-staff .MuiCard-root { transition:border-color 180ms ease,box-shadow 180ms ease; }
+.cg-role-doctor .MuiCard-root:focus-within,
+.cg-role-billing-staff .MuiCard-root:focus-within { border-color:rgba(20,184,166,.52); }
+.cg-role-doctor .cg-workflow-stat,
+.cg-role-billing-staff .cg-workflow-stat { border-top:3px solid #11a99d; }
+.cg-role-billing-staff .cg-workflow-step { flex:1;min-width:160px;display:flex;align-items:center;gap:10px; }
+.cg-role-billing-staff .cg-workflow-step-number { display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;width:31px;height:31px;border-radius:10px;background:#e4f7f5;color:#08776f;
+  font-weight:800;border:1px solid #bee7e2; }
+.cg-role-billing-staff .cg-workflow-step[data-active='true'] .cg-workflow-step-number {
+  background:linear-gradient(115deg,#00776f,#00a99d);color:white;border-color:#00776f; }
+@media (max-width:599px) { .cg-role-billing-staff .cg-workflow-step { min-width:100%; } }
+
+
+/* Exact approved reference visual grammar, 23 Nov 2026: sidebar > header > KPI strip > filtered records + overview/actions. */
+.cg-admin-shell { --cg-navy:#002f35;--cg-teal:#00a89d;--cg-ink:#09283b; --cg-panel:#ffffff; --cg-aqua:#e7faff; }
+.cg-admin-main { background-color:#ddf7fa !important; background-image: linear-gradient(143deg,#f4fcff 5%,#e5faff 56%,#d5f7f2 100%); }
+.cg-admin-main:before { height:190px; background: url('../../assets/hospital-accent.svg') no-repeat right 28px top -10px / 340px 150px, radial-gradient(ellipse at 75% 0%,rgba(39,225,206,.18),transparent 65%); }
+.cg-admin-main:after { opacity:.48; height:95px; }
+.cg-admin-main .MuiPaper-root:not(.MuiMenu-paper):not(.MuiDrawer-paper):not(.MuiDialog-paper) { border:1px solid rgba(159,222,228,.72);box-shadow:0 4px 12px rgba(4,70,78,.07);border-radius:14px; }
+.cg-admin-main .MuiCard-root { background:rgba(255,255,255,.97); }
+.cg-admin-main .MuiTableCell-root { padding-top:9px; padding-bottom:9px; font-size:12.5px; }
+.cg-admin-main .MuiTableCell-head { background:#f3fbfe !important; color:#123c50; font-size:11px; font-weight:800; }
+.cg-admin-main .MuiChip-sizeSmall {height:23px;font-size:11px;}
+.cg-admin-main .MuiButton-root {text-transform:none;font-weight:750;}
+.cg-admin-main .MuiButton-containedPrimary {background:linear-gradient(105deg,#008879,#00b6a9);}
+.cg-reference-header { min-height:74px; padding-right:min(18%,190px); position:relative; }
+.cg-reference-header:after { content:'';position:absolute;right:0;top:-16px;width:240px;height:116px;background:url('../../assets/hospital-accent.svg') center/contain no-repeat;pointer-events:none;opacity:.45; }
+.cg-reference-kpis { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:5px 0 17px; }
+.cg-reference-stat { display:flex; align-items:center; gap:13px; padding:18px 17px; min-height:91px; }
+.cg-reference-stat-icon { display:grid; place-items:center; flex-shrink:0; color:var(--stat-accent);width:39px;height:39px;border-radius:12px;background:rgba(255,255,255,.84);border:1px solid rgba(140,215,218,.52); }
+.cg-reference-stat-text {min-width:0;}
+.cg-reference-main { display:grid; grid-template-columns:minmax(0,1fr) 245px; gap:14px; align-items:start; }
+.cg-reference-workspace {min-width:0;}
+.cg-reference-rail {display:flex;flex-direction:column;gap:12px;min-width:0;}
+.cg-reference-rail-card {padding:17px 15px;}
+.cg-reference-overview {display:flex;align-items:center;gap:13px;}
+.cg-reference-donut {width:105px;height:105px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;}
+.cg-reference-donut-hole {width:72px;height:72px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.cg-reference-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.cg-admin-main .cg-reference-action {min-height:65px;padding:9px 5px;display:flex;flex-direction:column;gap:3px;justify-content:center;line-height:1.2;text-align:center;font-size:11px;color:#005b7b;background:linear-gradient(140deg,#e5fcf7,#edf7ff);border:1px solid #d3eef3;border-radius:11px;}
+.cg-admin-main .cg-reference-action:hover{background:#d2f7f3;}
+.cg-reference-workspace > .MuiStack-root > .MuiCard-root:first-child:has(.MuiTextField-root) {padding:14px 17px;}
+.cg-reference-rail .MuiCard-root {background:#fff;}
+.cg-reference-topbar-search {width:min(430px,36vw);}
+.cg-reference-topbar-search .MuiOutlinedInput-root {border-radius:16px;background:#fff;height:41px;}
+.cg-reference-topbar-search .MuiOutlinedInput-notchedOutline {border-color:#d7edf4;}
+.cg-reference-pulse {width:100%;height:63px;margin-bottom:17px;display:grid;place-items:center;opacity:.9;}
+.cg-reference-pulse svg {width:170px;max-width:90%;height:53px;}
+.cg-dashboard-grid {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,1fr);gap:14px;}
+.cg-dashboard-grid .cg-dashboard-trend,.cg-dashboard-grid .cg-dashboard-donut {min-width:0;}
+.cg-dashboard-bottom {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(245px,1fr);gap:14px;}
+.cg-dashboard-bottom > * {min-width:0;}
+.cg-dashboard-surface {padding:18px 18px;}
+@media(max-width:1280px){.cg-reference-main{grid-template-columns:minmax(0,1fr) 210px}.cg-reference-donut{width:86px;height:86px}.cg-reference-donut-hole{width:58px;height:58px}.cg-reference-overview{flex-direction:column;align-items:flex-start}.cg-reference-kpis{gap:9px}.cg-reference-stat{padding:13px;gap:7px}.cg-reference-stat-icon{width:31px;height:31px}}
+@media(max-width:1050px){.cg-reference-main,.cg-dashboard-grid,.cg-dashboard-bottom{grid-template-columns:1fr}.cg-reference-overview{flex-direction:row}.cg-reference-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cg-reference-header{padding-right:100px}.cg-reference-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:599px){.cg-reference-header{padding-right:0}.cg-reference-header:after{display:none}.cg-reference-kpis{gap:9px}.cg-reference-rail{grid-template-columns:1fr}.cg-reference-stat{min-height:76px}.cg-reference-stat-icon{display:none}.cg-reference-topbar-search{display:none}}
+
+/* Visual corrections based on APPROVED high-resolution Patients Management reference (2026-11-23). */
+.cg-admin-shell {background:#e1f9fc!important;}
+.cg-admin-shell .MuiAppBar-root {background:rgba(239,251,255,.52)!important;border-bottom:0!important;backdrop-filter:blur(7px)!important;}
+.cg-admin-shell .MuiToolbar-root {min-height:74px!important;}
+.cg-admin-main {background:linear-gradient(145deg,#effbff 0%,#e6f8ff 42%,#d7f9fb 100%)!important;position:relative;isolation:isolate;}
+.cg-admin-main:before {height:220px;inset:0 0 auto 0;opacity:1;background: url('../../assets/top-waves.svg') top right/100% 220px no-repeat, url('../../assets/hospital-accent.svg') right 17% top 9px/340px 172px no-repeat!important;z-index:-1;}
+.cg-admin-main:after {left:296px;right:0;bottom:0;height:145px;position:fixed;background:url('../../assets/bottom-waves.svg') bottom center/100% 145px no-repeat!important;opacity:.73;z-index:-1;}
+.cg-reference-header {margin-top:2px;min-height:60px;padding-right:0;}
+.cg-reference-header:after {display:none;}
+.cg-admin-shell .cg-sidebar-profile {display:none;}
+.cg-reference-pulse {margin-top:auto;margin-bottom:70px;height:85px;}
+.cg-reference-pulse svg {width:205px;height:75px;}
+.cg-admin-shell .MuiDrawer-paper {background:linear-gradient(162deg,#00464c 0%,#002e35 53%,#005a54 100%)!important;}
+.cg-admin-shell .cg-reference-topbar-search .MuiOutlinedInput-root {height:46px;border-radius:14px!important;box-shadow:0 3px 12px #07627a16;}
+.cg-patients-page .cg-reference-kpis {grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:12px 0 15px;}
+.cg-patients-page .cg-reference-stat {min-height:137px!important;padding:19px!important;gap:16px!important;border:1px solid white!important;border-radius:17px!important;box-shadow:0 4px 12px #00677f28!important;}
+.cg-patients-page .cg-reference-stat-icon {width:59px;height:59px;border-radius:50%;background:rgba(179,251,242,.6);border:0;}
+.cg-patients-page .cg-reference-stat-icon .MuiSvgIcon-root {font-size:30px;}
+.cg-patients-page .cg-reference-stat-text .MuiTypography-root:nth-child(1) {font-size:13px;color:#0d2435;font-weight:800;}
+.cg-patients-page .cg-reference-stat-text .MuiTypography-root:nth-child(2) {font-size:31px;color:#0b1624;font-weight:900;line-height:1.26;}
+.cg-patients-page .cg-reference-stat-text .MuiTypography-root:nth-child(3) {font-size:11px;}
+.cg-patients-filters {padding:16px 22px 19px;margin-bottom:15px;}
+.cg-patients-filter-grid {display:grid;grid-template-columns:repeat(3,minmax(150px,1fr)) auto auto;align-items:end;gap:14px;}
+.cg-patients-filter-grid .MuiFormControl-root {margin-top:10px;}
+.cg-patients-filter-grid .MuiButton-root {white-space:nowrap;min-height:39px;padding:6px 17px;}
+.cg-patients-records {padding:14px 14px 17px;overflow:hidden;}
+.cg-patients-records-header {display:flex;align-items:center;gap:12px;margin:0 4px 12px;}
+.cg-patients-records-header .cg-patients-table-search {width:min(360px,38vw);}
+.cg-patients-records-header .cg-patients-table-search .MuiInputBase-root {height:41px;background:white;}
+.cg-patients-records .MuiTableHead-root .MuiTableCell-root {font-size:12px;color:#1c2946;background:#f1f5fa!important;font-weight:850;}
+.cg-patients-records .MuiTableCell-root {padding:9px 13px!important;font-size:12.5px;white-space:nowrap;}
+.cg-patients-records .MuiTableBody-root .MuiTableRow-root:nth-child(even) {background:#f2f7fc;}
+.cg-patients-records .MuiIconButton-root {color:#133d70;}
+.cg-patients-pagination {margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 7px;}
+@media(max-width:1380px){.cg-patients-page .cg-reference-stat {padding:13px!important;gap:9px!important;}.cg-patients-page .cg-reference-stat-icon{width:44px;height:44px}.cg-patients-filter-grid {grid-template-columns:repeat(3,1fr)}.cg-admin-main:after{left:0;}}
+@media(max-width:1100px){.cg-patients-page .cg-reference-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cg-patients-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cg-patients-records-header{flex-wrap:wrap}}
+@media(max-width:650px){.cg-patients-page .cg-reference-kpis{grid-template-columns:1fr}.cg-patients-filter-grid{grid-template-columns:1fr}.cg-patients-records-header .cg-patients-table-search{width:100%}.cg-patients-pagination{flex-wrap:wrap}}
+

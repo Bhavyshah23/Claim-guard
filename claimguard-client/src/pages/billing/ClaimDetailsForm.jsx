@@ -170,7 +170,7 @@ export default function ClaimDetailsForm({
   };
 
   return (
-    <Card sx={{ p: { xs: 2.5, sm: 4 } }}>
+    <Card className="cg-form-section" sx={{ p: { xs: 2.5, sm: 4 } }}>
       {referenceDataFailed && (
         <Alert severity="error" sx={{ mb: 3 }}>
           Some reference data couldn't be loaded. Please refresh the page and try again.

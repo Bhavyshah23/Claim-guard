@@ -34,6 +34,15 @@ import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import { ReferenceKpis } from '../../components/layout/ReferenceManagement';
+import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
+import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
+import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
+import RestartAltOutlined from '@mui/icons-material/RestartAltOutlined';
+import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
+
 import { useAuth } from '../../context/AuthContext';
 import { createPatient, deletePatient, fetchPatients, updatePatient } from '../../api/patientsApi';
 import { extractRequestError } from '../../utils/requestErrors';
@@ -86,6 +95,17 @@ function patientInitials(patient) {
   const first = patient.firstName?.[0] ?? '';
   const last = patient.lastName?.[0] ?? '';
   return `${first}${last}`.toUpperCase() || '?';
+}
+
+function patientAge(dateOfBirth) {
+  if (!dateOfBirth) return null;
+  const dob = new Date(`${String(dateOfBirth).slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(dob.getTime())) return null;
+  const now = new Date();
+  let years = now.getFullYear() - dob.getFullYear();
+  if (now.getMonth() < dob.getMonth() ||
+      (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) years -= 1;
+  return years >= 0 ? years : null;
 }
 
 function toPayload(values) {
@@ -181,6 +201,10 @@ export default function PatientManagementPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [search, setSearch] = useState('');
+  const [genderFilter, setGenderFilter] = useState('ALL');
+  const [ageFilter, setAgeFilter] = useState('ALL');
+  const [contactFilter, setContactFilter] = useState('ALL');
+  const [page, setPage] = useState(0);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState(null);
@@ -220,13 +244,37 @@ export default function PatientManagementPage() {
 
   const filteredPatients = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return patients;
     return patients.filter((patient) => {
       const fullName = patientName(patient).toLowerCase();
       const contact = (patient.contactInfo ?? '').toLowerCase();
-      return fullName.includes(query) || contact.includes(query);
+      const id = `PT-${String(patient.id).padStart(4, '0')}`.toLowerCase();
+      const matchesQuery = !query || fullName.includes(query) || contact.includes(query) || id.includes(query);
+      const matchesGender = genderFilter === 'ALL' ||
+        (genderFilter === 'OTHER' ? !['MALE','FEMALE'].includes(String(patient.gender ?? '').toUpperCase()) : String(patient.gender ?? '').toUpperCase() === genderFilter);
+      const age = patientAge(patient.dateOfBirth);
+      const matchesAge = ageFilter === 'ALL' ||
+        (ageFilter === 'UNDER18' ? age !== null && age < 18 :
+          ageFilter === '18TO39' ? age !== null && age >= 18 && age <= 39 :
+            ageFilter === '40PLUS' ? age !== null && age >= 40 : age === null);
+      const matchesContact = contactFilter === 'ALL' || (contactFilter === 'WITH' ? Boolean(contact) : !contact);
+      return matchesQuery && matchesGender && matchesAge && matchesContact;
     });
-  }, [patients, search]);
+  }, [patients, search, genderFilter, ageFilter, contactFilter]);
+  useEffect(() => { setPage(0); }, [search, genderFilter, ageFilter, contactFilter]);
+  const pageSize = 8;
+  const pageCount = Math.max(1, Math.ceil(filteredPatients.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visiblePatients = filteredPatients.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const clearFilters = () => { setSearch(''); setGenderFilter('ALL'); setAgeFilter('ALL'); setContactFilter('ALL'); };
+  const exportPatients = () => {
+    const csvCell = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+    const rows = [['Patient ID','Patient Name','Gender','Age','Contact','Date of Birth'],
+      ...filteredPatients.map(p => [`PT-${String(p.id).padStart(4,'0')}`,patientName(p),p.gender ?? '',patientAge(p.dateOfBirth) ?? '',p.contactInfo ?? '',p.dateOfBirth ?? ''])];
+    const csv = rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'claimguard-patients.csv';
+    link.click(); URL.revokeObjectURL(url);
+  };
 
   const validationErrors = useMemo(() => validate(form), [form]);
   const canSubmit = !submitting && Object.keys(validationErrors).length === 0;
@@ -353,153 +401,104 @@ export default function PatientManagementPage() {
 
   return (
     <>
-      <PageHeader
-        title="Patients"
-        subtitle={subtitle}
-        action={
-          canManage ? (
-            <Button variant="contained" startIcon={<AddCircleOutlined />} onClick={openCreateDrawer}>
-              Add Patient
-            </Button>
-          ) : undefined
-        }
-      />
-
-      {loading && (
-        <Card sx={{ overflow: 'hidden' }}>
-          <TableSkeleton />
-        </Card>
-      )}
-
-      {!loading && loadError && (
-        <Alert
-          severity="error"
-          action={
-            <Button color="inherit" size="small" onClick={retryLoad}>
-              Retry
-            </Button>
-          }
-        >
-          Couldn't load patients.
-        </Alert>
-      )}
-
-      {!loading && !loadError && patients.length === 0 && (
-        <EmptyState
-          title="No patients yet"
-          subtitle={
-            canManage
-              ? 'Add your first patient so billing staff can create claims for them. Demo patients load only on a fresh database.'
-              : 'Patients will appear here once your admin or doctor adds them.'
-          }
-          actionLabel={canManage ? 'Add Patient' : undefined}
-          onAction={canManage ? openCreateDrawer : undefined}
+      <Box className="cg-patients-page">
+        <PageHeader
+          title={user?.role === 'ADMIN' ? 'Patients Management' : 'Patients'}
+          subtitle={user?.role === 'ADMIN' ? 'View, add, edit, and manage patient records in the system.' : subtitle}
         />
-      )}
+        <ReferenceKpis items={[
+          { label: 'Total Patients', value: loading ? '—' : patients.length, icon: AssessmentOutlined, tone: 'aqua', helper: 'Patient records' },
+          { label: 'Male Patients', value: loading ? '—' : patients.filter(p => String(p.gender ?? '').toUpperCase() === 'MALE').length, icon: VerifiedOutlined, tone: 'green', helper: 'Based on recorded gender' },
+          { label: 'Female Patients', value: loading ? '—' : patients.filter(p => String(p.gender ?? '').toUpperCase() === 'FEMALE').length, icon: ReportProblemOutlined, tone: 'red', helper: 'Based on recorded gender' },
+          { label: 'Other / Unspecified', value: loading ? '—' : patients.filter(p => !['MALE','FEMALE'].includes(String(p.gender ?? '').toUpperCase())).length, icon: ArticleOutlined, tone: 'blue', helper: 'No gender classification' },
+        ]}/>
 
-      {!loading && !loadError && patients.length > 0 && (
-        <Stack spacing={2.5}>
-          <Card sx={{ p: { xs: 2, sm: 2.5 } }}>
-            <TextField
-              fullWidth
-              size="small"
-              placeholder="Search by name or contact info"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchOutlined sx={{ fontSize: 20, color: 'text.secondary' }} />
-                  </InputAdornment>
-                ),
-              }}
-            />
-          </Card>
+        <Card className="cg-patients-filters">
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.5 }}>
+            <FilterAltOutlined sx={{ color: '#007e87', fontSize: 22 }}/>
+            <Typography sx={{ fontWeight: 850, color: '#092b41', fontSize: 16 }}>Filter Patients</Typography>
+          </Stack>
+          <Box className="cg-patients-filter-grid">
+            <TextField select label="Gender" value={genderFilter} onChange={e => setGenderFilter(e.target.value)}>
+              <MenuItem value="ALL">All Genders</MenuItem>
+              <MenuItem value="MALE">Male</MenuItem>
+              <MenuItem value="FEMALE">Female</MenuItem>
+              <MenuItem value="OTHER">Other / Unspecified</MenuItem>
+            </TextField>
+            <TextField select label="Age Group" value={ageFilter} onChange={e => setAgeFilter(e.target.value)}>
+              <MenuItem value="ALL">All Age Groups</MenuItem>
+              <MenuItem value="UNDER18">Under 18</MenuItem>
+              <MenuItem value="18TO39">18–39 years</MenuItem>
+              <MenuItem value="40PLUS">40 years and above</MenuItem>
+              <MenuItem value="UNKNOWN">Unknown age</MenuItem>
+            </TextField>
+            <TextField select label="Contact" value={contactFilter} onChange={e => setContactFilter(e.target.value)}>
+              <MenuItem value="ALL">All Records</MenuItem>
+              <MenuItem value="WITH">With contact info</MenuItem>
+              <MenuItem value="WITHOUT">Missing contact info</MenuItem>
+            </TextField>
+            <Button startIcon={<RestartAltOutlined />} variant="text" onClick={clearFilters}>Clear Filters</Button>
+            {canManage && <Button variant="contained" startIcon={<AddCircleOutlined />} onClick={openCreateDrawer}>Add Patient</Button>}
+          </Box>
+        </Card>
 
-          {filteredPatients.length === 0 ? (
-            <Card
-              sx={{
-                p: { xs: 4, sm: 6 },
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                textAlign: 'center',
-              }}
-            >
-              <SearchOffOutlined sx={{ fontSize: 44, color: '#CBD5E1' }} />
-              <Typography sx={{ mt: 2, fontSize: 16, fontWeight: 600 }}>
-                No patients match your search
-              </Typography>
-              <Typography sx={{ mt: 0.5, color: 'text.secondary', fontSize: 14 }}>
-                Try a different name or clear the search box.
-              </Typography>
-            </Card>
-          ) : (
-            <Card sx={{ overflow: 'hidden' }}>
+        {loading && <Card className="cg-patients-records"><TableSkeleton /></Card>}
+        {!loading && loadError && <Alert severity="error" action={<Button size="small" color="inherit" onClick={retryLoad}>Retry</Button>}>Couldn't load patients.</Alert>}
+        {!loading && !loadError && patients.length === 0 && <EmptyState title="No patients yet"
+          subtitle={canManage ? 'Add your first patient so your team can create claims.' : 'Patients will appear after they are registered.'}
+          actionLabel={canManage ? 'Add Patient' : undefined} onAction={canManage ? openCreateDrawer : undefined} />}
+
+        {!loading && !loadError && patients.length > 0 && (
+          <Card className="cg-patients-records">
+            <Box className="cg-patients-records-header">
+              <Stack direction="row" spacing={1} alignItems="center">
+                <ArticleOutlined sx={{ color: '#009f91' }}/>
+                <Typography sx={{ fontSize: 17, color: '#082c45', fontWeight: 850 }}>
+                  Patients List <Box component="span" sx={{ color: '#173e7a' }}>({filteredPatients.length.toLocaleString()})</Box>
+                </Typography>
+              </Stack>
+              <Box sx={{ flex: 1 }}/>
+              <TextField placeholder="Search by Patient ID, Name, or Mobile..." value={search}
+                onChange={e => setSearch(e.target.value)} className="cg-patients-table-search"
+                InputProps={{ startAdornment: <InputAdornment position="start"><SearchOutlined sx={{ fontSize: 19, color: '#173b68' }}/></InputAdornment> }}/>
+              <Button startIcon={<FileDownloadOutlined />} variant="outlined" onClick={exportPatients}>Export</Button>
+            </Box>
+            {filteredPatients.length === 0 ? (
+              <Box sx={{ p: 5, textAlign: 'center' }}>
+                <SearchOffOutlined sx={{ fontSize: 40, color: '#8cb1ba' }}/>
+                <Typography sx={{ fontWeight: 700, mt: 1 }}>No patients match your filters</Typography>
+                <Button onClick={clearFilters} sx={{ mt: 1 }}>Clear Filters</Button>
+              </Box>
+            ) : (
               <TableContainer>
-                <Table>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell sx={{ pl: 3 }}>Patient</TableCell>
-                      <TableCell>Date of Birth</TableCell>
-                      <TableCell>Gender</TableCell>
-                      <TableCell>Contact</TableCell>
-                      {canManage && <TableCell sx={{ pr: 3, width: 120 }}>Actions</TableCell>}
-                    </TableRow>
-                  </TableHead>
+                <Table size="small">
+                  <TableHead><TableRow>
+                    <TableCell>Patient ID</TableCell>
+                    <TableCell>Patient Name</TableCell>
+                    <TableCell>Gender</TableCell>
+                    <TableCell>Age</TableCell>
+                    <TableCell>Contact Number</TableCell>
+                    <TableCell>Date of Birth</TableCell>
+                    {canManage && <TableCell align="right">Actions</TableCell>}
+                  </TableRow></TableHead>
                   <TableBody>
-                    {filteredPatients.map((patient) => (
+                    {visiblePatients.map(patient => (
                       <TableRow key={patient.id} hover>
-                        <TableCell sx={{ pl: 3, py: 1.5 }}>
-                          <Stack direction="row" spacing={1.5} alignItems="center">
-                            <Avatar
-                              sx={{
-                                width: 36,
-                                height: 36,
-                                bgcolor: 'rgba(15, 118, 110, 0.12)',
-                                color: '#0F766E',
-                                fontSize: 14,
-                                fontWeight: 700,
-                              }}
-                            >
-                              {patientInitials(patient)}
-                            </Avatar>
-                            <Typography sx={{ fontSize: 14, fontWeight: 600 }}>
-                              {patientName(patient)}
-                            </Typography>
+                        <TableCell sx={{ color: '#008c80', fontWeight: 850, textDecoration: 'underline' }}>PT-{String(patient.id).padStart(4, '0')}</TableCell>
+                        <TableCell>
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <Avatar sx={{ width: 25, height: 25, fontSize: 10.5, color: '#076b76', bgcolor: '#dbf9f3' }}>{patientInitials(patient)}</Avatar>
+                            <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>{patientName(patient)}</Typography>
                           </Stack>
                         </TableCell>
-                        <TableCell sx={{ py: 1.5, color: 'text.secondary', fontSize: 13.5 }}>
-                          {formatDate(patient.dateOfBirth)}
-                        </TableCell>
-                        <TableCell sx={{ py: 1.5, color: 'text.secondary', fontSize: 13.5 }}>
-                          {patient.gender || '—'}
-                        </TableCell>
-                        <TableCell sx={{ py: 1.5, color: 'text.secondary', fontSize: 13.5 }}>
-                          {patient.contactInfo || '—'}
-                        </TableCell>
+                        <TableCell>{patient.gender || '—'}</TableCell>
+                        <TableCell>{patientAge(patient.dateOfBirth) ?? '—'}</TableCell>
+                        <TableCell>{patient.contactInfo || '—'}</TableCell>
+                        <TableCell>{formatDate(patient.dateOfBirth)}</TableCell>
                         {canManage && (
-                          <TableCell sx={{ pr: 3, py: 1.5 }}>
-                            <Stack direction="row" spacing={0.5}>
-                              <IconButton
-                                size="small"
-                                aria-label={`Edit ${patientName(patient)}`}
-                                onClick={() => openEditDrawer(patient)}
-                                sx={{ color: 'text.secondary' }}
-                              >
-                                <EditOutlined sx={{ fontSize: 18 }} />
-                              </IconButton>
-                              {canDelete && (
-                                <IconButton
-                                  size="small"
-                                  aria-label={`Delete ${patientName(patient)}`}
-                                  onClick={() => setDeleteTarget(patient)}
-                                  sx={{ color: 'error.main' }}
-                                >
-                                  <DeleteOutlineOutlined sx={{ fontSize: 18 }} />
-                                </IconButton>
-                              )}
-                            </Stack>
+                          <TableCell align="right">
+                            <IconButton size="small" aria-label={`Edit ${patientName(patient)}`} onClick={() => openEditDrawer(patient)}><EditOutlined fontSize="small"/></IconButton>
+                            {canDelete && <IconButton color="error" size="small" aria-label={`Delete ${patientName(patient)}`} onClick={() => setDeleteTarget(patient)}><DeleteOutlineOutlined fontSize="small"/></IconButton>}
                           </TableCell>
                         )}
                       </TableRow>
@@ -507,14 +506,20 @@ export default function PatientManagementPage() {
                   </TableBody>
                 </Table>
               </TableContainer>
-            </Card>
-          )}
-
-          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-            {filteredPatients.length} of {patients.length} patient{patients.length === 1 ? '' : 's'}
-          </Typography>
-        </Stack>
-      )}
+            )}
+            <Box className="cg-patients-pagination">
+              <Typography sx={{ fontSize: 12, color: '#173b6b', fontWeight: 700 }}>
+                {filteredPatients.length === 0 ? 'No matching patients' : `Showing ${currentPage * pageSize + 1}–${Math.min((currentPage + 1) * pageSize, filteredPatients.length)} of ${filteredPatients.length} patients`}
+              </Typography>
+              <Stack direction="row" spacing={1} alignItems="center">
+                <Button size="small" variant="outlined" disabled={currentPage === 0} onClick={() => setPage(p => Math.max(0, p - 1))}>Previous</Button>
+                <Typography sx={{ fontWeight: 800, color: '#008c81', fontSize: 13 }}>Page {currentPage + 1} of {pageCount}</Typography>
+                <Button size="small" variant="outlined" disabled={currentPage >= pageCount - 1} onClick={() => setPage(p => Math.min(pageCount - 1, p + 1))}>Next</Button>
+              </Stack>
+            </Box>
+          </Card>
+        )}
+      </Box>
 
       <Drawer
         anchor="right"

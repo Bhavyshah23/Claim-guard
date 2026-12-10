@@ -1,5 +1,6 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { CheckCircle, HealthAndSafety } from '@mui/icons-material';
+import '../layout/fullSiteApproved.css';
 
 const VALUE_POINTS = [
   {
@@ -18,14 +19,16 @@ const VALUE_POINTS = [
 
 export default function AuthLayout({ children }) {
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex' }}>
+    <Box className="cg-auth-screen" sx={{ minHeight: '100vh', display: 'flex', backgroundColor: '#e8f7fc' }}>
       <Box
+        className="cg-auth-brand"
         sx={{
           flex: '1 1 50%',
           display: { xs: 'none', md: 'flex' },
           flexDirection: 'column',
           justifyContent: 'space-between',
-          bgcolor: 'primary.main',
+          bgcolor: '#00383E',
+          backgroundImage: 'radial-gradient(ellipse at 20% 100%, rgba(17,207,190,.43), transparent 46%),linear-gradient(155deg,#002f38,#00464a 65%,#007c76)',
           color: '#FFFFFF',
           p: { md: 6, lg: 8 },
         }}
@@ -81,16 +84,20 @@ export default function AuthLayout({ children }) {
       </Box>
 
       <Box
+        className="cg-auth-form-panel"
         sx={{
           flex: '1 1 50%',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          bgcolor: '#FFFFFF',
-          p: { xs: 3, sm: 5 },
+          backgroundImage: "url('/assets/hospital-accent.svg'),radial-gradient(ellipse at 80% 10%, rgba(91,219,213,.26), transparent 45%),linear-gradient(145deg,#f4fbff,#ddf4fc 60%,#e2faf7)",
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: 'right 2% top 4%,center,center',
+          backgroundSize: '400px auto,cover,cover',
+          p: { xs: 2.5, sm: 5 },
         }}
       >
-        <Box sx={{ width: '100%', maxWidth: 400 }}>
+        <Box sx={{ width: '100%', maxWidth: 460, p: { xs: 3, sm: 4 }, bgcolor: 'rgba(255,255,255,.96)', border: '1px solid rgba(173,222,232,.7)', borderRadius: 4, boxShadow: '0 16px 38px rgba(14,89,110,.12)' }}>
           <Stack
             direction="row"
             spacing={1.5}

@@ -34,6 +34,12 @@ import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import { ReferenceKpis, ReferenceRail } from '../../components/layout/ReferenceManagement';
+import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
+import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
+
 import {
   createRule,
   deleteRule,
@@ -393,6 +399,8 @@ export default function RuleConfigurationPage({ readOnly = false }) {
           )
         }
       />
+      <ReferenceKpis items={[{label:'Total Rules',value:loading?'—':rules.length,icon:AssessmentOutlined,tone:'aqua'}, {label:'Active Rules',value:loading?'—':activeCount,icon:VerifiedOutlined,tone:'green'}, {label:'Inactive Rules',value:loading?'—':rules.length-activeCount,icon:ReportProblemOutlined,tone:'red'}, {label:'Rule Types',value:loading?'—':new Set(rules.map(r=>r.conditionType).filter(Boolean)).size,icon:AssessmentOutlined,tone:'blue'}]} />
+      <Box className="cg-reference-main"><Box className="cg-reference-workspace">
 
       {loadError && (
         <Alert
@@ -526,6 +534,10 @@ export default function RuleConfigurationPage({ readOnly = false }) {
           </TableContainer>
         </Card>
       ) : null}
+
+      </Box>
+      <ReferenceRail title="Rule Overview" total={rules.length} items={[{label:'Active',value:activeCount,color:'#11a98d'},{label:'Inactive',value:rules.length-activeCount,color:'#ef6877'}]} actions={[...(!readOnly?[{label:'Add Rule',onClick:openCreate}]:[]),{label:'Claims',to:readOnly?'/billing/claims':'/admin/claims'},...(!readOnly?[{label:'Dashboard',to:'/admin/dashboard'}]:[])]} />
+      </Box>
 
       {!readOnly && (
       <>
