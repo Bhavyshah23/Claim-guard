@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Dialog, IconButton, Stack, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { CheckCircle, Close, HealthAndSafety } from '@mui/icons-material';
@@ -23,6 +23,14 @@ export default function AuthLayout({ children, sideLabel = 'Login' }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
   const [formOpen, setFormOpen] = useState(false);
+  const wasPhone = useRef(phone);
+
+  useEffect(() => {
+    if (!wasPhone.current && phone) {
+      setFormOpen(true);
+    }
+    wasPhone.current = phone;
+  }, [phone]);
 
   const formCard = (
     <Box sx={{ width: '100%', maxWidth: 460, p: { xs: 3, sm: 4 }, bgcolor: 'rgba(255,255,255,.96)', border: '1px solid rgba(173,222,232,.7)', borderRadius: 4, boxShadow: '0 16px 38px rgba(14,89,110,.12)', position: 'relative' }}>
@@ -156,6 +164,7 @@ export default function AuthLayout({ children, sideLabel = 'Login' }) {
           <Dialog
             open={formOpen}
             onClose={() => setFormOpen(false)}
+            keepMounted
             fullWidth
             maxWidth="sm"
             slotProps={{

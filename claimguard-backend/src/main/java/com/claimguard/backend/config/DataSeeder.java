@@ -52,7 +52,6 @@ public class DataSeeder implements CommandLineRunner {
         assignOrphanDiagnosisCodes();
         assignOrphanProcedureCodes();
         dedupeRules();
-        tightenStoredRules();
         refreshScreenedClaims();
         if (userRepository.count() > 0) {
             log.info("Existing users found - skipping DataSeeder");
@@ -277,35 +276,6 @@ public class DataSeeder implements CommandLineRunner {
         claim.setRiskScore(riskScoreCalculator.calculate(flags));
 
         claimRepository.save(claim);
-    }
-
-    private void tightenStoredRules() {
-        for (DenialRule rule : denialRuleRepository.findAll()) {
-            if (rule.getConditionLogic() == null) {
-                continue;
-            }
-            String logic = rule.getConditionLogic();
-            if (rule.getConditionType() == RuleConditionType.MISSING_FIELD
-                    && logic.contains("\"preAuthNumber\"")
-                    && !logic.contains("insurerName")) {
-                rule.setRuleName("BlueCross missing pre-authorization number");
-                rule.setConditionLogic("{\"field\":\"preAuthNumber\",\"insurerName\":\"BlueCross BlueShield\"}");
-                rule.setMessage("BlueCross BlueShield requires a pre-authorization number before this claim can be submitted.");
-                denialRuleRepository.save(rule);
-                log.info("Limited pre-authorization rule '{}' to BlueCross BlueShield", rule.getId());
-            } else if (rule.getConditionType() == RuleConditionType.MISSING_MODIFIER
-                    && rule.getRuleName() != null
-                    && rule.getRuleName().toLowerCase().contains("same-day")
-                    && !logic.contains("onlyWithOtherProcedure")) {
-                String trimmed = logic.trim();
-                if (trimmed.endsWith("}")) {
-                    rule.setConditionLogic(trimmed.substring(0, trimmed.length() - 1)
-                            + ",\"onlyWithOtherProcedure\":true}");
-                    denialRuleRepository.save(rule);
-                    log.info("Same-day modifier rule '{}' now applies only with another procedure", rule.getId());
-                }
-            }
-        }
     }
 
     private void refreshScreenedClaims() {

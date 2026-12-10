@@ -100,6 +100,43 @@ class RuleEngineServiceTest {
     }
 
     @Test
+    void sameDayWordingStaysQuietUntilAnotherProcedureIsPresent() {
+        DenialRule rule = DenialRule.builder()
+                .ruleName("Star Health requires modifier 25 on office visits")
+                .conditionType(RuleConditionType.INSURER_SPECIFIC)
+                .conditionLogic("{\"insurerName\":\"Star Health Insurance\",\"procedureCode\":\"99213\",\"requiredModifier\":\"25\"}")
+                .severity(RuleSeverity.MEDIUM)
+                .message("Star Health requires modifier 25 on procedure 99213 for same-day evaluation and procedure claims.")
+                .active(true)
+                .build();
+        Claim alone = claim("Star Health Insurance", null);
+        alone.getClaimProcedureCodes().add(procedure(alone, "99213", null));
+        assertTrue(engine.evaluate(alone, java.util.List.of(rule)).isEmpty());
+
+        Claim withCompanion = claim("Star Health Insurance", null);
+        withCompanion.getClaimProcedureCodes().add(procedure(withCompanion, "99213", null));
+        withCompanion.getClaimProcedureCodes().add(procedure(withCompanion, "97110", null));
+        assertEquals(1, engine.evaluate(withCompanion, java.util.List.of(rule)).size());
+    }
+
+    @Test
+    void aMissingProcedureRowDoesNotHideARealModifierFlag() {
+        DenialRule rule = DenialRule.builder()
+                .ruleName("Modifier 25")
+                .conditionType(RuleConditionType.MISSING_MODIFIER)
+                .conditionLogic("{\"procedureCode\":\"99213\",\"requiredModifier\":\"25\"}")
+                .severity(RuleSeverity.HIGH)
+                .message("Add modifier 25")
+                .active(true)
+                .build();
+        Claim claim = claim("Aetna", "PA-1");
+        claim.getClaimProcedureCodes().add(ClaimProcedureCode.builder().claim(claim).procedureCode(null).build());
+        claim.getClaimProcedureCodes().add(procedure(claim, "99213", null));
+
+        assertEquals(1, engine.evaluate(claim, java.util.List.of(rule)).size());
+    }
+
+    @Test
     void codeMismatchRequiresBothCodes() {
         DenialRule rule = DenialRule.builder()
                 .ruleName("Mismatch")
@@ -133,6 +170,14 @@ class RuleEngineServiceTest {
         return Claim.builder()
                 .insurer(Insurer.builder().name(insurerName).build())
                 .preAuthNumber(preAuthNumber)
+                .build();
+    }
+
+    private ClaimProcedureCode procedure(Claim claim, String code, String modifier) {
+        return ClaimProcedureCode.builder()
+                .claim(claim)
+                .procedureCode(ProcedureCode.builder().code(code).description(code).build())
+                .modifier(modifier)
                 .build();
     }
 
