@@ -71,12 +71,12 @@ function FormSkeleton() {
     <Card sx={{ p: { xs: 2.5, sm: 4 } }}>
       <Grid container spacing={3}>
         {Array.from({ length: 4 }).map((_, index) => (
-          <Grid item xs={12} md={6} key={index}>
+          <Grid size={{ xs: 12, md: 6 }} key={index}>
             <Skeleton variant="rounded" height={48} />
           </Grid>
         ))}
         {Array.from({ length: 2 }).map((_, index) => (
-          <Grid item xs={12} key={`full-${index}`}>
+          <Grid size={12} key={`full-${index}`}>
             <Skeleton variant="rounded" height={48} />
           </Grid>
         ))}

@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -20,6 +21,8 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
     List<Claim> findByClinic_IdAndClaimDoctors_Doctor_Id(Long clinicId, Long doctorId);
 
     List<Claim> findByClinicIdAndStatus(Long clinicId, ClaimStatus status);
+
+    List<Claim> findByStatusIn(Collection<ClaimStatus> statuses);
 
     // Claims entered by a specific billing staff member
     List<Claim> findByCreatedByIdAndClinicId(Long userId, Long clinicId);

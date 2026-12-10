@@ -185,7 +185,7 @@ export default function ClaimDetailsForm({
       )}
 
       <Grid container spacing={3}>
-        <Grid item xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <Autocomplete
             fullWidth
             disabled={!lookupErrors.patients && patients.length === 0}
@@ -223,7 +223,7 @@ export default function ClaimDetailsForm({
           />
         </Grid>
 
-        <Grid item xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <Autocomplete
             fullWidth
             options={insurers}
@@ -278,7 +278,7 @@ export default function ClaimDetailsForm({
           )}
         </Grid>
 
-        <Grid item xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <TextField
             label="Date of Service"
             type="date"
@@ -295,10 +295,11 @@ export default function ClaimDetailsForm({
           />
         </Grid>
 
-        <Grid item xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <TextField
             label="Policy Number"
             required
+            fullWidth
             value={policyNumber}
             onChange={(event) => {
               setPolicyNumber(event.target.value);
@@ -310,9 +311,10 @@ export default function ClaimDetailsForm({
           />
         </Grid>
 
-        <Grid item xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <TextField
             label="Pre-authorization Number"
+            fullWidth
             value={preAuthNumber}
             onChange={(event) => setPreAuthNumber(event.target.value)}
             placeholder="Optional, e.g. PA-2026-0042"
@@ -320,7 +322,7 @@ export default function ClaimDetailsForm({
           />
         </Grid>
 
-        <Grid item xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <Autocomplete
             fullWidth
             multiple
@@ -350,7 +352,7 @@ export default function ClaimDetailsForm({
           )}
         </Grid>
 
-        <Grid item xs={12}>
+        <Grid size={12}>
           <Autocomplete
             fullWidth
             multiple
@@ -396,7 +398,7 @@ export default function ClaimDetailsForm({
           )}
         </Grid>
 
-        <Grid item xs={12}>
+        <Grid size={12}>
           <Autocomplete
             fullWidth
             multiple

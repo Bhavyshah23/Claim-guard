@@ -55,6 +55,15 @@ public class RuleEngineService {
     private boolean checkMissingModifier(Claim claim, JsonNode condition) {
         String targetCode = condition.get("procedureCode").asText();
         String requiredModifier = condition.get("requiredModifier").asText();
+        if (condition.path("onlyWithOtherProcedure").asBoolean(false)) {
+            long otherProcedures = claim.getClaimProcedureCodes().stream()
+                    .filter(cpc -> cpc.getProcedureCode() != null
+                            && !targetCode.equalsIgnoreCase(cpc.getProcedureCode().getCode()))
+                    .count();
+            if (otherProcedures == 0) {
+                return false;
+            }
+        }
 
         return claim.getClaimProcedureCodes().stream()
                 .filter(cpc -> cpc.getProcedureCode().getCode().equals(targetCode))

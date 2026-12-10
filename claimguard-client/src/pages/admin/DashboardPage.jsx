@@ -183,7 +183,7 @@ function DashboardSkeleton() {
     <Stack spacing={2.5}>
       <Grid container spacing={2.5}>
         {SUMMARY.map((item) => (
-          <Grid item xs={12} sm={6} lg={3} key={item.key}>
+          <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={item.key}>
             <Card sx={{ p: 2.5 }}>
               <Skeleton variant="text" width="35%" height={40} />
               <Skeleton variant="text" width="50%" height={20} sx={{ mt: 1 }} />
@@ -193,13 +193,13 @@ function DashboardSkeleton() {
       </Grid>
 
       <Grid container spacing={2.5}>
-        <Grid item xs={12} lg={6}>
+        <Grid size={{ xs: 12, lg: 6 }}>
           <Card sx={{ p: { xs: 2.5, sm: 3 } }}>
             <Skeleton variant="text" width={180} height={24} />
             <Skeleton variant="circular" width={200} height={200} sx={{ mx: 'auto', mt: 3 }} />
           </Card>
         </Grid>
-        <Grid item xs={12} lg={6}>
+        <Grid size={{ xs: 12, lg: 6 }}>
           <Card sx={{ p: { xs: 2.5, sm: 3 } }}>
             <Skeleton variant="text" width={200} height={24} />
             <Stack spacing={1.5} sx={{ mt: 3 }}>

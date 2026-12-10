@@ -89,13 +89,13 @@ function SidebarContent({ navItems, roleMeta, user, initial, onNavigate, onLogou
         <List sx={{ p: 0 }}>
           {navItems.map((item, index) => (
             <Box key={item.path}>
-              {((roleMeta.label === 'Admin' && (index === 1 || index === 5)) || (roleMeta.label !== 'Admin' && index === 1)) && (
+              {((roleMeta.label === 'Admin' && (index === 1 || index === 5)) || (roleMeta.label !== 'Admin' && index === 0)) && (
                 <Typography sx={{ mt:index === 0 ? 1 : 2.5, mb:.7, px:1, fontSize:9.5, color:'#b1d8d9', fontWeight:800, letterSpacing:'.08em', textTransform:'uppercase' }}>
                   {roleMeta.label !== 'Admin' ? 'Workspace' : index === 1 ? 'Claims Management' : 'Rules & Administration'}
                 </Typography>
               )}
               <ListItem disablePadding sx={{ mb: 0.35 }}>
-              <NavLink to={item.path} style={{ textDecoration: 'none', display: 'block', width: '100%' }}>
+              <NavLink to={item.path} end={Boolean(item.end)} style={{ textDecoration: 'none', display: 'block', width: '100%' }}>
                 {({ isActive }) => (
                   <ListItemButton
                     onClick={onNavigate}

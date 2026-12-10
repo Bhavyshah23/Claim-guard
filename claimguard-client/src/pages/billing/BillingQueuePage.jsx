@@ -14,7 +14,7 @@ import AddCircleOutlined from '@mui/icons-material/AddCircleOutlined';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import PageHeader from '../../components/layout/PageHeader';
 import { fetchClaims } from '../../api/claimsApi';
-import { claimStatusMeta, onlyWaitingOnDoctor } from '../../utils/claimStatus';
+import { claimStatusMeta } from '../../utils/claimStatus';
 import { riskScoreColor } from '../../utils/severity';
 
 const EDITABLE = ['DRAFT', 'CHECKED_CLEAN', 'CHECKED_FLAGGED'];
@@ -23,13 +23,13 @@ const COLUMNS = [
   {
     key: 'fix',
     title: 'Needs fix',
-    hint: 'Drafts and claims with screening issues',
+    hint: 'Drafts, and confirmed claims that still have issues',
     color: '#DC2626',
   },
   {
     key: 'doctor',
     title: 'Waiting for doctor',
-    hint: 'Clean claims still missing a confirmation',
+    hint: 'An assigned doctor still has to confirm',
     color: '#D97706',
   },
   {
@@ -40,19 +40,35 @@ const COLUMNS = [
   },
 ];
 
+function waitingOnDoctor(claim) {
+  return (claim.doctors ?? []).some((doctor) => !doctor.confirmed);
+}
+
 function columnFor(claim) {
   if (claim.status === 'DRAFT') return 'fix';
-  if (claim.status === 'CHECKED_FLAGGED') {
-    return onlyWaitingOnDoctor(claim) ? 'doctor' : 'fix';
+  if (
+    (claim.status === 'CHECKED_FLAGGED' || claim.status === 'CHECKED_CLEAN') &&
+    waitingOnDoctor(claim)
+  ) {
+    return 'doctor';
   }
-  if (claim.status === 'CHECKED_CLEAN' && onlyWaitingOnDoctor(claim)) return 'doctor';
+  if (claim.status === 'CHECKED_FLAGGED') return 'fix';
   if (claim.status === 'CHECKED_CLEAN') return 'ready';
   return null;
 }
 
+function primaryFlag(claim) {
+  const flags = claim.riskFlags ?? [];
+  if (waitingOnDoctor(claim)) {
+    return flags.find((flag) => flag.conditionField === 'doctorConfirmation') ?? flags[0];
+  }
+  return flags.find((flag) => flag.conditionField !== 'doctorConfirmation') ?? flags[0];
+}
+
 function QueueCard({ claim, onOpen }) {
   const status = claimStatusMeta(claim.status);
-  const flag = claim.riskFlags?.[0];
+  const flag = primaryFlag(claim);
+  const extraFlags = Math.max(0, (claim.riskFlags?.length ?? 0) - (flag ? 1 : 0));
   const scoreColor = riskScoreColor(claim.riskScore ?? 0);
   return (
     <Card
@@ -81,6 +97,7 @@ function QueueCard({ claim, onOpen }) {
       {flag && (
         <Typography sx={{ mt: 1.25, fontSize: 12.5, color: 'text.secondary' }}>
           {flag.ruleName}
+          {extraFlags > 0 ? ` · +${extraFlags} more` : ''}
         </Typography>
       )}
     </Card>

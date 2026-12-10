@@ -3,6 +3,7 @@ package com.claimguard.backend.config;
 import com.claimguard.backend.entity.*;
 import com.claimguard.backend.repository.*;
 import com.claimguard.backend.service.RiskScoreCalculator;
+import com.claimguard.backend.service.RuleEngineService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -40,6 +41,7 @@ public class DataSeeder implements CommandLineRunner {
     private final ClaimProcedureCodeRepository claimProcedureCodeRepository;
     private final ClaimRiskFlagRepository claimRiskFlagRepository;
     private final RiskScoreCalculator riskScoreCalculator;
+    private final RuleEngineService ruleEngineService;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -50,6 +52,8 @@ public class DataSeeder implements CommandLineRunner {
         assignOrphanDiagnosisCodes();
         assignOrphanProcedureCodes();
         dedupeRules();
+        tightenStoredRules();
+        refreshScreenedClaims();
         if (userRepository.count() > 0) {
             log.info("Existing users found - skipping DataSeeder");
             return;
@@ -273,6 +277,55 @@ public class DataSeeder implements CommandLineRunner {
         claim.setRiskScore(riskScoreCalculator.calculate(flags));
 
         claimRepository.save(claim);
+    }
+
+    private void tightenStoredRules() {
+        for (DenialRule rule : denialRuleRepository.findAll()) {
+            if (rule.getConditionLogic() == null) {
+                continue;
+            }
+            String logic = rule.getConditionLogic();
+            if (rule.getConditionType() == RuleConditionType.MISSING_FIELD
+                    && logic.contains("\"preAuthNumber\"")
+                    && !logic.contains("insurerName")) {
+                rule.setRuleName("BlueCross missing pre-authorization number");
+                rule.setConditionLogic("{\"field\":\"preAuthNumber\",\"insurerName\":\"BlueCross BlueShield\"}");
+                rule.setMessage("BlueCross BlueShield requires a pre-authorization number before this claim can be submitted.");
+                denialRuleRepository.save(rule);
+                log.info("Limited pre-authorization rule '{}' to BlueCross BlueShield", rule.getId());
+            } else if (rule.getConditionType() == RuleConditionType.MISSING_MODIFIER
+                    && rule.getRuleName() != null
+                    && rule.getRuleName().toLowerCase().contains("same-day")
+                    && !logic.contains("onlyWithOtherProcedure")) {
+                String trimmed = logic.trim();
+                if (trimmed.endsWith("}")) {
+                    rule.setConditionLogic(trimmed.substring(0, trimmed.length() - 1)
+                            + ",\"onlyWithOtherProcedure\":true}");
+                    denialRuleRepository.save(rule);
+                    log.info("Same-day modifier rule '{}' now applies only with another procedure", rule.getId());
+                }
+            }
+        }
+    }
+
+    private void refreshScreenedClaims() {
+        List<Claim> screened = claimRepository.findByStatusIn(
+                List.of(ClaimStatus.CHECKED_CLEAN, ClaimStatus.CHECKED_FLAGGED));
+        for (Claim claim : screened) {
+            if (claim.getClinic() == null) {
+                continue;
+            }
+            List<DenialRule> rules = denialRuleRepository.findByClinicIdAndActiveTrue(claim.getClinic().getId());
+            List<ClaimRiskFlag> flags = ruleEngineService.evaluate(claim, rules);
+            claim.getRiskFlags().clear();
+            claim.getRiskFlags().addAll(flags);
+            claim.setRiskScore(riskScoreCalculator.calculate(flags));
+            claim.setStatus(flags.isEmpty() ? ClaimStatus.CHECKED_CLEAN : ClaimStatus.CHECKED_FLAGGED);
+            claimRepository.save(claim);
+        }
+        if (!screened.isEmpty()) {
+            log.info("Refreshed screening on {} claim(s)", screened.size());
+        }
     }
 
     private void dedupeRules() {

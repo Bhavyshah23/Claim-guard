@@ -80,6 +80,26 @@ class RuleEngineServiceTest {
     }
 
     @Test
+    void sameDayModifierStaysQuietWhenTheVisitIsTheOnlyProcedure() {
+        DenialRule rule = DenialRule.builder()
+                .ruleName("Same-day modifier")
+                .conditionType(RuleConditionType.MISSING_MODIFIER)
+                .conditionLogic("{\"procedureCode\":\"99213\",\"requiredModifier\":\"25\",\"onlyWithOtherProcedure\":true}")
+                .severity(RuleSeverity.MEDIUM)
+                .message("Add modifier 25")
+                .active(true)
+                .build();
+        Claim claim = claim("Aetna", "PA-1");
+        claim.getClaimProcedureCodes().add(ClaimProcedureCode.builder()
+                .claim(claim)
+                .procedureCode(ProcedureCode.builder().code("99213").description("Visit").build())
+                .modifier(null)
+                .build());
+
+        assertTrue(engine.evaluate(claim, java.util.List.of(rule)).isEmpty());
+    }
+
+    @Test
     void codeMismatchRequiresBothCodes() {
         DenialRule rule = DenialRule.builder()
                 .ruleName("Mismatch")
