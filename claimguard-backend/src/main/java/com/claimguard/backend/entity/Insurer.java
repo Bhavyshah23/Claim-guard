@@ -7,7 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "insurer")
+@Table(name = "insurer", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"clinic_id", "name"})
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -17,6 +19,13 @@ public class Insurer {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Nullable so rows created before clinic scoping can be assigned on startup.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "clinic_id")
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    private Clinic clinic;
 
     @Column(nullable = false, length = 150)
     private String name;

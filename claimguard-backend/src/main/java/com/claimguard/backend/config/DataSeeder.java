@@ -6,18 +6,22 @@ import com.claimguard.backend.service.RiskScoreCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 // Creates a ready-to-click demo clinic on first startup so the app can be
 // demonstrated without hand-entering reference data. Existing databases are
 // never touched once at least one user exists.
 @Component
+@Order(10)
 @RequiredArgsConstructor
 @Slf4j
 public class DataSeeder implements CommandLineRunner {
@@ -32,6 +36,9 @@ public class DataSeeder implements CommandLineRunner {
     private final ProcedureCodeRepository procedureCodeRepository;
     private final DenialRuleRepository denialRuleRepository;
     private final ClaimRepository claimRepository;
+    private final ClaimDiagnosisCodeRepository claimDiagnosisCodeRepository;
+    private final ClaimProcedureCodeRepository claimProcedureCodeRepository;
+    private final ClaimRiskFlagRepository claimRiskFlagRepository;
     private final RiskScoreCalculator riskScoreCalculator;
     private final PasswordEncoder passwordEncoder;
 
@@ -39,6 +46,10 @@ public class DataSeeder implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         assignOrphanRules();
+        assignOrphanInsurers();
+        assignOrphanDiagnosisCodes();
+        assignOrphanProcedureCodes();
+        dedupeRules();
         if (userRepository.count() > 0) {
             log.info("Existing users found - skipping DataSeeder");
             return;
@@ -62,23 +73,25 @@ public class DataSeeder implements CommandLineRunner {
         );
 
         Insurer blueCross = createInsurer(
+                clinic,
                 "BlueCross BlueShield",
                 "Requires modifier 59 on radiology procedures and a pre-authorization number for imaging.");
         Insurer aetna = createInsurer(
+                clinic,
                 "Aetna",
                 "Same-day office visits may require modifier 25 when billed with a procedure.");
 
-        DiagnosisCode bronchitis = diagnosis("J20.9", "Acute bronchitis, unspecified", "Respiratory");
-        DiagnosisCode lowBackPain = diagnosis("M54.5", "Low back pain, unspecified", "Musculoskeletal");
-        DiagnosisCode diabetes = diagnosis("E11.9", "Type 2 diabetes mellitus without complications", "Endocrine");
-        DiagnosisCode hypertension = diagnosis("I10", "Essential (primary) hypertension", "Cardiovascular");
-        DiagnosisCode gerd = diagnosis("K21.9", "Gastro-esophageal reflux disease without esophagitis", "Digestive");
+        DiagnosisCode bronchitis = diagnosis(clinic, "J20.9", "Acute bronchitis, unspecified", "Respiratory");
+        DiagnosisCode lowBackPain = diagnosis(clinic, "M54.5", "Low back pain, unspecified", "Musculoskeletal");
+        DiagnosisCode diabetes = diagnosis(clinic, "E11.9", "Type 2 diabetes mellitus without complications", "Endocrine");
+        DiagnosisCode hypertension = diagnosis(clinic, "I10", "Essential (primary) hypertension", "Cardiovascular");
+        DiagnosisCode gerd = diagnosis(clinic, "K21.9", "Gastro-esophageal reflux disease without esophagitis", "Digestive");
 
-        ProcedureCode officeVisitLow = procedure("99213", "Office visit, established patient, low complexity", "Evaluation");
-        ProcedureCode officeVisitModerate = procedure("99214", "Office visit, established patient, moderate complexity", "Evaluation");
-        ProcedureCode mriLowerLimb = procedure("73721", "MRI, lower extremity joint without contrast", "Radiology");
-        ProcedureCode therapeuticExercise = procedure("97110", "Therapeutic exercise, each 15 minutes", "Therapy");
-        ProcedureCode ecg = procedure("93000", "Electrocardiogram, routine with interpretation", "Diagnostic");
+        ProcedureCode officeVisitLow = procedure(clinic, "99213", "Office visit, established patient, low complexity", "Evaluation");
+        ProcedureCode officeVisitModerate = procedure(clinic, "99214", "Office visit, established patient, moderate complexity", "Evaluation");
+        ProcedureCode mriLowerLimb = procedure(clinic, "73721", "MRI, lower extremity joint without contrast", "Radiology");
+        ProcedureCode therapeuticExercise = procedure(clinic, "97110", "Therapeutic exercise, each 15 minutes", "Therapy");
+        ProcedureCode ecg = procedure(clinic, "93000", "Electrocardiogram, routine with interpretation", "Diagnostic");
 
         DenialRule doctorConfirmationRule = createRule(
                 clinic,
@@ -86,7 +99,7 @@ public class DataSeeder implements CommandLineRunner {
                 RuleConditionType.MISSING_FIELD,
                 RuleSeverity.HIGH,
                 "{\"field\":\"doctorConfirmation\"}",
-                "The assigned doctor has not confirmed the diagnosis and procedure codes.");
+                "Every assigned doctor has to confirm the diagnosis and procedure codes.");
         DenialRule preAuthRule = createRule(
                 clinic,
                 "BlueCross missing pre-authorization number",
@@ -169,28 +182,31 @@ public class DataSeeder implements CommandLineRunner {
                 .build());
     }
 
-    private Insurer createInsurer(String name, String rulesNotes) {
-        return insurerRepository.findAll().stream()
+    private Insurer createInsurer(Clinic clinic, String name, String rulesNotes) {
+        return insurerRepository.findByClinicId(clinic.getId()).stream()
                 .filter(existing -> existing.getName().equalsIgnoreCase(name))
                 .findFirst()
                 .orElseGet(() -> insurerRepository.save(Insurer.builder()
+                        .clinic(clinic)
                         .name(name)
                         .rulesNotes(rulesNotes)
                         .build()));
     }
 
-    private DiagnosisCode diagnosis(String code, String description, String category) {
-        return diagnosisCodeRepository.findByCode(code)
+    private DiagnosisCode diagnosis(Clinic clinic, String code, String description, String category) {
+        return diagnosisCodeRepository.findByClinicIdAndCodeIgnoreCase(clinic.getId(), code)
                 .orElseGet(() -> diagnosisCodeRepository.save(DiagnosisCode.builder()
+                        .clinic(clinic)
                         .code(code)
                         .description(description)
                         .category(category)
                         .build()));
     }
 
-    private ProcedureCode procedure(String code, String description, String category) {
-        return procedureCodeRepository.findByCode(code)
+    private ProcedureCode procedure(Clinic clinic, String code, String description, String category) {
+        return procedureCodeRepository.findByClinicIdAndCodeIgnoreCase(clinic.getId(), code)
                 .orElseGet(() -> procedureCodeRepository.save(ProcedureCode.builder()
+                        .clinic(clinic)
                         .code(code)
                         .description(description)
                         .category(category)
@@ -259,21 +275,148 @@ public class DataSeeder implements CommandLineRunner {
         claimRepository.save(claim);
     }
 
+    private void dedupeRules() {
+        for (Clinic clinic : clinicRepository.findAll()) {
+            Map<String, DenialRule> kept = new LinkedHashMap<>();
+            for (DenialRule rule : denialRuleRepository.findByClinicId(clinic.getId())) {
+                String key = rule.getConditionType() + "\n" + rule.getConditionLogic();
+                DenialRule existing = kept.get(key);
+                if (existing == null) {
+                    kept.put(key, rule);
+                    continue;
+                }
+                claimRiskFlagRepository.reassignRule(clinic.getId(), rule.getId(), existing);
+                denialRuleRepository.deleteById(rule.getId());
+                log.info("Removed duplicate rule '{}' for clinic '{}'", rule.getRuleName(), clinic.getName());
+            }
+        }
+    }
+
     private void assignOrphanRules() {
-        List<DenialRule> orphans = denialRuleRepository.findByClinicIsNull();
-        if (orphans.isEmpty()) {
-            return;
-        }
         List<Clinic> clinics = clinicRepository.findAll();
-        if (clinics.size() != 1) {
-            log.warn("Found {} rules without a clinic and {} clinics - left them unassigned",
-                    orphans.size(), clinics.size());
-            return;
+        while (true) {
+            List<DenialRule> orphans = denialRuleRepository.findByClinicIsNull();
+            if (orphans.isEmpty() || clinics.isEmpty()) {
+                return;
+            }
+            DenialRule orphan = orphans.get(0);
+            Clinic first = clinics.get(0);
+            orphan.setClinic(first);
+            denialRuleRepository.saveAndFlush(orphan);
+            for (int i = 1; i < clinics.size(); i++) {
+                Clinic clinic = clinics.get(i);
+                DenialRule copy = denialRuleRepository.saveAndFlush(DenialRule.builder()
+                        .clinic(clinic)
+                        .ruleName(orphan.getRuleName())
+                        .conditionType(orphan.getConditionType())
+                        .conditionLogic(orphan.getConditionLogic())
+                        .severity(orphan.getSeverity())
+                        .message(orphan.getMessage())
+                        .active(orphan.getActive())
+                        .build());
+                claimRiskFlagRepository.reassignRule(clinic.getId(), orphan.getId(), copy);
+            }
+            log.info("Assigned rule '{}' to {} clinic(s)", orphan.getRuleName(), clinics.size());
         }
-        Clinic clinic = clinics.get(0);
-        orphans.forEach(rule -> rule.setClinic(clinic));
-        denialRuleRepository.saveAll(orphans);
-        log.info("Assigned {} existing rules to clinic '{}'", orphans.size(), clinic.getName());
+    }
+
+    private void assignOrphanInsurers() {
+        List<Clinic> clinics = clinicRepository.findAll();
+        while (!clinics.isEmpty()) {
+            List<Insurer> orphans = insurerRepository.findByClinicIsNull();
+            if (orphans.isEmpty()) {
+                return;
+            }
+            Insurer orphan = orphans.get(0);
+            Long orphanId = orphan.getId();
+            boolean keptOriginal = false;
+            for (int i = 0; i < clinics.size(); i++) {
+                Clinic clinic = clinics.get(i);
+                Insurer existing = insurerRepository
+                        .findFirstByClinicIdAndNameIgnoreCase(clinic.getId(), orphan.getName())
+                        .orElse(null);
+                if (i == 0 && existing == null) {
+                    orphan.setClinic(clinic);
+                    insurerRepository.saveAndFlush(orphan);
+                    keptOriginal = true;
+                    continue;
+                }
+                Insurer target = existing != null ? existing : insurerRepository.saveAndFlush(Insurer.builder()
+                        .clinic(clinic)
+                        .name(orphan.getName())
+                        .rulesNotes(orphan.getRulesNotes())
+                        .build());
+                if (!target.getId().equals(orphanId)) {
+                    claimRepository.reassignInsurer(clinic.getId(), orphanId, target);
+                }
+            }
+            if (!keptOriginal) {
+                insurerRepository.deleteById(orphanId);
+                log.info("Merged duplicate insurer '{}'", orphan.getName());
+            } else {
+                log.info("Assigned insurer '{}' to {} clinic(s)", orphan.getName(), clinics.size());
+            }
+        }
+    }
+
+    private void assignOrphanDiagnosisCodes() {
+        List<Clinic> clinics = clinicRepository.findAll();
+        while (true) {
+            List<DiagnosisCode> orphans = diagnosisCodeRepository.findByClinicIsNull();
+            if (orphans.isEmpty() || clinics.isEmpty()) {
+                return;
+            }
+            DiagnosisCode orphan = orphans.get(0);
+            Clinic first = clinics.get(0);
+            if (diagnosisCodeRepository.existsByClinicIdAndCodeIgnoreCase(first.getId(), orphan.getCode())) {
+                log.warn("Left diagnosis code '{}' unassigned because clinic '{}' already has it",
+                        orphan.getCode(), first.getName());
+                return;
+            }
+            orphan.setClinic(first);
+            diagnosisCodeRepository.saveAndFlush(orphan);
+            for (int i = 1; i < clinics.size(); i++) {
+                Clinic clinic = clinics.get(i);
+                DiagnosisCode copy = diagnosisCodeRepository.saveAndFlush(DiagnosisCode.builder()
+                        .clinic(clinic)
+                        .code(orphan.getCode())
+                        .description(orphan.getDescription())
+                        .category(orphan.getCategory())
+                        .build());
+                claimDiagnosisCodeRepository.reassignCode(clinic.getId(), orphan.getId(), copy);
+            }
+            log.info("Assigned diagnosis code '{}' to {} clinic(s)", orphan.getCode(), clinics.size());
+        }
+    }
+
+    private void assignOrphanProcedureCodes() {
+        List<Clinic> clinics = clinicRepository.findAll();
+        while (true) {
+            List<ProcedureCode> orphans = procedureCodeRepository.findByClinicIsNull();
+            if (orphans.isEmpty() || clinics.isEmpty()) {
+                return;
+            }
+            ProcedureCode orphan = orphans.get(0);
+            Clinic first = clinics.get(0);
+            if (procedureCodeRepository.existsByClinicIdAndCodeIgnoreCase(first.getId(), orphan.getCode())) {
+                log.warn("Left procedure code '{}' unassigned because clinic '{}' already has it",
+                        orphan.getCode(), first.getName());
+                return;
+            }
+            orphan.setClinic(first);
+            procedureCodeRepository.saveAndFlush(orphan);
+            for (int i = 1; i < clinics.size(); i++) {
+                Clinic clinic = clinics.get(i);
+                ProcedureCode copy = procedureCodeRepository.saveAndFlush(ProcedureCode.builder()
+                        .clinic(clinic)
+                        .code(orphan.getCode())
+                        .description(orphan.getDescription())
+                        .category(orphan.getCategory())
+                        .build());
+                claimProcedureCodeRepository.reassignCode(clinic.getId(), orphan.getId(), copy);
+            }
+            log.info("Assigned procedure code '{}' to {} clinic(s)", orphan.getCode(), clinics.size());
+        }
     }
 
     private record ProcedureSelection(ProcedureCode procedureCode, String modifier) {

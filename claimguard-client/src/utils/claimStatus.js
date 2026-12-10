@@ -17,3 +17,16 @@ export function claimStatusMeta(status) {
 }
 
 export const EDITABLE_STATUSES = ['DRAFT', 'CHECKED_CLEAN', 'CHECKED_FLAGGED'];
+
+export function allDoctorsConfirmed(claim) {
+  const doctors = claim?.doctors ?? [];
+  return doctors.length > 0 && doctors.every((doctor) => doctor.confirmed);
+}
+
+export function onlyWaitingOnDoctor(claim) {
+  if (!claim?.doctors?.some((doctor) => !doctor.confirmed)) {
+    return false;
+  }
+  const flags = claim.riskFlags ?? [];
+  return flags.every((flag) => flag.conditionField === 'doctorConfirmation');
+}

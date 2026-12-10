@@ -4,6 +4,7 @@ import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import SendOutlined from '@mui/icons-material/SendOutlined';
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
+import { allDoctorsConfirmed } from '../../utils/claimStatus';
 import { riskScoreColor, SEVERITY_META } from '../../utils/severity';
 
 function RiskGauge({ score }) {
@@ -102,7 +103,17 @@ function RiskFlagCard({ flag }) {
 
 function StatusBanner({ result }) {
   const clean = result.status === 'CHECKED_CLEAN';
-  const styles = clean
+  const waitingOnDoctors = clean && !allDoctorsConfirmed(result);
+  const styles = waitingOnDoctors
+    ? {
+        background: '#FFFBEB',
+        border: '#FDE68A',
+        color: '#B45309',
+        Icon: WarningAmberOutlined,
+        title: 'Waiting for every doctor to confirm',
+        subtitle: 'Screening is clean. Submit stays closed until each assigned doctor confirms.',
+      }
+    : clean
     ? {
         background: '#F0FDF4',
         border: '#BBF7D0',
@@ -147,7 +158,8 @@ function StatusBanner({ result }) {
 }
 
 export default function RiskResultsPanel({ result, onEdit, onReset, onSubmit, submitting = false }) {
-  const clean = result.status === 'CHECKED_CLEAN';
+  const screeningClean = result.status === 'CHECKED_CLEAN';
+  const readyToSubmit = screeningClean && allDoctorsConfirmed(result);
   const flags = result.riskFlags ?? [];
   const score = Math.max(0, Math.min(100, Math.round(result.riskScore ?? 0)));
 
@@ -160,7 +172,7 @@ export default function RiskResultsPanel({ result, onEdit, onReset, onSubmit, su
         <Box sx={{ flex: 1, minWidth: 240 }}>
           <Typography sx={{ fontSize: 15, fontWeight: 600 }}>Risk score {score}/100</Typography>
           <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.5 }}>
-            {clean
+            {screeningClean
               ? 'No issues found across any screening rule.'
               : `ClaimGuard flagged ${flags.length} potential issue${
                   flags.length === 1 ? '' : 's'
@@ -169,7 +181,7 @@ export default function RiskResultsPanel({ result, onEdit, onReset, onSubmit, su
         </Box>
       </Box>
 
-      {!clean && flags.length > 0 && (
+      {!screeningClean && flags.length > 0 && (
         <>
           <Typography
             sx={{
@@ -201,7 +213,7 @@ export default function RiskResultsPanel({ result, onEdit, onReset, onSubmit, su
           mt: 4,
         }}
       >
-        {clean ? (
+        {screeningClean ? (
           <>
             <Button
               variant="outlined"
@@ -218,7 +230,7 @@ export default function RiskResultsPanel({ result, onEdit, onReset, onSubmit, su
               size="large"
               startIcon={<SendOutlined />}
               onClick={onSubmit}
-              disabled={!onSubmit || submitting}
+              disabled={!onSubmit || submitting || !readyToSubmit}
               sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 170 } }}
             >
               {submitting ? <CircularProgress size={20} color="inherit" /> : 'Submit Claim'}

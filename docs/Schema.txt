@@ -52,8 +52,11 @@ CREATE TABLE patient (
 -- ============================================================
 CREATE TABLE insurer (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    clinic_id BIGINT,
     name VARCHAR(150) NOT NULL,
-    rules_notes TEXT
+    rules_notes TEXT,
+    CONSTRAINT fk_insurer_clinic FOREIGN KEY (clinic_id) REFERENCES clinic(id),
+    CONSTRAINT uq_insurer_clinic_name UNIQUE (clinic_id, name)
 );
 
 -- ============================================================
@@ -61,9 +64,12 @@ CREATE TABLE insurer (
 -- ============================================================
 CREATE TABLE diagnosis_code (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    code VARCHAR(20) NOT NULL UNIQUE,
+    clinic_id BIGINT,
+    code VARCHAR(20) NOT NULL,
     description VARCHAR(255) NOT NULL,
-    category VARCHAR(100)
+    category VARCHAR(100),
+    CONSTRAINT fk_diagnosis_clinic FOREIGN KEY (clinic_id) REFERENCES clinic(id),
+    CONSTRAINT uq_diagnosis_clinic_code UNIQUE (clinic_id, code)
 );
 
 -- ============================================================
@@ -71,9 +77,12 @@ CREATE TABLE diagnosis_code (
 -- ============================================================
 CREATE TABLE procedure_code (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    code VARCHAR(20) NOT NULL UNIQUE,
+    clinic_id BIGINT,
+    code VARCHAR(20) NOT NULL,
     description VARCHAR(255) NOT NULL,
-    category VARCHAR(100)
+    category VARCHAR(100),
+    CONSTRAINT fk_procedure_clinic FOREIGN KEY (clinic_id) REFERENCES clinic(id),
+    CONSTRAINT uq_procedure_clinic_code UNIQUE (clinic_id, code)
 );
 
 -- ============================================================
@@ -167,21 +176,21 @@ INSERT INTO clinic (name, address) VALUES
 ('Sunrise Diagnostic Clinic', '12 MG Road, Ahmedabad'),
 ('CityCare Physiotherapy', '45 SG Highway, Ahmedabad');
 
-INSERT INTO insurer (name, rules_notes) VALUES
-('Star Health Insurance', 'Requires modifier 25 for same-day evaluation and procedure claims'),
-('ICICI Lombard', 'Requires pre-authorization number for procedures above INR 10,000');
+INSERT INTO insurer (clinic_id, name, rules_notes) VALUES
+(1, 'Star Health Insurance', 'Requires modifier 25 for same-day evaluation and procedure claims'),
+(1, 'ICICI Lombard', 'Requires pre-authorization number for procedures above INR 10,000');
 
-INSERT INTO diagnosis_code (code, description, category) VALUES
-('J20.9', 'Acute bronchitis, unspecified', 'Respiratory'),
-('M54.5', 'Low back pain', 'Musculoskeletal'),
-('E11.9', 'Type 2 diabetes mellitus without complications', 'Endocrine'),
-('I10', 'Essential (primary) hypertension', 'Cardiovascular');
+INSERT INTO diagnosis_code (clinic_id, code, description, category) VALUES
+(1, 'J20.9', 'Acute bronchitis, unspecified', 'Respiratory'),
+(1, 'M54.5', 'Low back pain', 'Musculoskeletal'),
+(1, 'E11.9', 'Type 2 diabetes mellitus without complications', 'Endocrine'),
+(1, 'I10', 'Essential (primary) hypertension', 'Cardiovascular');
 
-INSERT INTO procedure_code (code, description, category) VALUES
-('99213', 'Office visit, established patient, low complexity', 'Evaluation & Management'),
-('97110', 'Therapeutic exercise', 'Physical Therapy'),
-('80050', 'General health panel', 'Laboratory'),
-('93000', 'Electrocardiogram, routine ECG', 'Cardiology');
+INSERT INTO procedure_code (clinic_id, code, description, category) VALUES
+(1, '99213', 'Office visit, established patient, low complexity', 'Evaluation & Management'),
+(1, '97110', 'Therapeutic exercise', 'Physical Therapy'),
+(1, '80050', 'General health panel', 'Laboratory'),
+(1, '93000', 'Electrocardiogram, routine ECG', 'Cardiology');
 
 INSERT INTO denial_rule (rule_name, condition_type, condition_logic, severity, message, active) VALUES
 ('Missing pre-authorization for high-value procedure', 'MISSING_FIELD',

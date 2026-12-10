@@ -7,7 +7,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "procedure_code")
+@Table(name = "procedure_code", uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"clinic_id", "code"})
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -18,8 +20,14 @@ public class ProcedureCode {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // e.g. "99213" - CPT-style code
-    @Column(nullable = false, unique = true, length = 20)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "clinic_id")
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    private Clinic clinic;
+
+    // e.g. "99213" - CPT-style code. Unique per clinic, not across clinics.
+    @Column(nullable = false, length = 20)
     private String code;
 
     @Column(nullable = false, length = 255)

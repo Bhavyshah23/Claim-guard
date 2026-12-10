@@ -15,4 +15,6 @@ public class RiskFlagResponse {
     private String ruleName;
     private RuleSeverity severity;
     private String message;
+    // Set for MISSING_FIELD rules, e.g. "doctorConfirmation" or "preAuthNumber".
+    private String conditionField;
 }

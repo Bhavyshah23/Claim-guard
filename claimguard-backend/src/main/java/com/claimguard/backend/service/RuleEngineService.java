@@ -94,7 +94,10 @@ public class RuleEngineService {
         String field = condition.get("field").asText();
 
         if ("doctorConfirmation".equals(field)) {
-            return claim.getClaimDoctors().stream().noneMatch(ClaimDoctor::getConfirmed);
+            // Every assigned doctor has to confirm. One signature does not clear the others.
+            return claim.getClaimDoctors().isEmpty()
+                    || claim.getClaimDoctors().stream()
+                            .anyMatch(doctor -> !Boolean.TRUE.equals(doctor.getConfirmed()));
         }
         if ("preAuthNumber".equals(field)) {
             return claim.getPreAuthNumber() == null || claim.getPreAuthNumber().isBlank();

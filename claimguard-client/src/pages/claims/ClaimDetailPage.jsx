@@ -43,7 +43,7 @@ import {
 } from '../../api/claimsApi';
 import { extractRequestError } from '../../utils/requestErrors';
 import { formatDate } from '../../utils/dates';
-import { claimStatusMeta, EDITABLE_STATUSES } from '../../utils/claimStatus';
+import { allDoctorsConfirmed, claimStatusMeta, EDITABLE_STATUSES } from '../../utils/claimStatus';
 import { riskScoreColor, SEVERITY_META } from '../../utils/severity';
 import ClaimDetailsForm from '../billing/ClaimDetailsForm';
 
@@ -389,7 +389,7 @@ export default function ClaimDetailPage() {
           variant="contained"
           startIcon={busyAction === 'submit' ? <CircularProgress size={16} color="inherit" /> : <SendOutlined />}
           onClick={() => runAction('submit', () => submitClaim(claim.id), 'Claim submitted to the payer')}
-          disabled={busyAction !== null}
+          disabled={busyAction !== null || !allDoctorsConfirmed(claim)}
         >
           Submit
         </Button>
@@ -398,7 +398,7 @@ export default function ClaimDetailPage() {
         <Button
           variant="contained"
           startIcon={busyAction === 'confirm' ? <CircularProgress size={16} color="inherit" /> : <CheckCircleOutlined />}
-          onClick={() => runAction('confirm', () => confirmClaim(claim.id), 'Confirmed. Run the risk check again so this flag can clear.')}
+          onClick={() => runAction('confirm', () => confirmClaim(claim.id), 'Confirmed. The claim was screened again.')}
           disabled={busyAction !== null}
         >
           Confirm

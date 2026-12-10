@@ -8,8 +8,12 @@ import com.claimguard.backend.security.CurrentUserProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +30,7 @@ public class ClaimService {
     private final RuleEngineService ruleEngineService;
     private final RiskScoreCalculator riskScoreCalculator;
     private final CurrentUserProvider currentUserProvider;
+    private final ObjectMapper objectMapper;
 
     // @Transactional matters a lot here: a claim touches 5+ tables at once
     // (claim, claim_doctor, claim_diagnosis_code, claim_procedure_code).
@@ -42,8 +47,7 @@ public class ClaimService {
             throw new ResourceNotFoundException("Patient not found with id: " + request.getPatientId());
         }
 
-        Insurer insurer = insurerRepository.findById(request.getInsurerId())
-                .orElseThrow(() -> new ResourceNotFoundException("Insurer not found with id: " + request.getInsurerId()));
+        Insurer insurer = requireInsurer(request.getInsurerId(), clinicId);
 
         User createdBy = userRepository.findById(currentUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -64,8 +68,8 @@ public class ClaimService {
         claim = claimRepository.save(claim);
 
         attachDoctors(claim, request.getDoctorIds(), clinicId);
-        attachDiagnosisCodes(claim, request.getDiagnosisCodeIds());
-        attachProcedureCodes(claim, request.getProcedureCodes());
+        attachDiagnosisCodes(claim, request.getDiagnosisCodeIds(), clinicId);
+        attachProcedureCodes(claim, request.getProcedureCodes(), clinicId);
 
         // Re-fetch to pull in all the just-saved relationships for the response
         claim = claimRepository.findById(claim.getId())
@@ -91,8 +95,7 @@ public class ClaimService {
             throw new ResourceNotFoundException("Patient not found with id: " + request.getPatientId());
         }
 
-        Insurer insurer = insurerRepository.findById(request.getInsurerId())
-                .orElseThrow(() -> new ResourceNotFoundException("Insurer not found with id: " + request.getInsurerId()));
+        Insurer insurer = requireInsurer(request.getInsurerId(), clinicId);
 
         claim.setPatient(patient);
         claim.setInsurer(insurer);
@@ -110,8 +113,8 @@ public class ClaimService {
         claimRepository.saveAndFlush(claim);
 
         attachDoctors(claim, request.getDoctorIds(), clinicId);
-        attachDiagnosisCodes(claim, request.getDiagnosisCodeIds());
-        attachProcedureCodes(claim, request.getProcedureCodes());
+        attachDiagnosisCodes(claim, request.getDiagnosisCodeIds(), clinicId);
+        attachProcedureCodes(claim, request.getProcedureCodes(), clinicId);
 
         // Edited data has not been screened yet, so the claim returns to DRAFT.
         claim.setStatus(ClaimStatus.DRAFT);
@@ -133,6 +136,10 @@ public class ClaimService {
         if (claim.getStatus() != ClaimStatus.CHECKED_CLEAN) {
             throw new IllegalArgumentException(
                     "Only claims that passed the risk check can be submitted");
+        }
+        if (!allDoctorsConfirmed(claim)) {
+            throw new IllegalArgumentException(
+                    "Every assigned doctor must confirm before this claim can be submitted");
         }
 
         claim.setStatus(ClaimStatus.SUBMITTED);
@@ -157,11 +164,17 @@ public class ClaimService {
         return toResponse(claim);
     }
 
+    @Transactional(readOnly = true)
     public List<ClaimResponse> getAllClaims() {
         Long clinicId = currentUserProvider.getCurrentClinicId();
-        return claimRepository.findByClinicId(clinicId).stream().map(this::toResponse).toList();
+        List<Claim> claims = currentUserProvider.getCurrentUser().getUser().getRole() == Role.DOCTOR
+                ? claimRepository.findByClinic_IdAndClaimDoctors_Doctor_Id(
+                        clinicId, currentUserProvider.getCurrentUserId())
+                : claimRepository.findByClinicId(clinicId);
+        return claims.stream().map(this::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
     public ClaimResponse getClaimById(Long id) {
         Claim claim = getClaimScoped(id);
         return toResponse(claim);
@@ -179,20 +192,7 @@ public class ClaimService {
             throw new IllegalArgumentException("Claims can no longer be screened once submitted");
         }
 
-        List<DenialRule> activeRules = denialRuleRepository
-                .findByClinicIdAndActiveTrue(claim.getClinic().getId());
-        List<ClaimRiskFlag> triggeredFlags = ruleEngineService.evaluate(claim, activeRules);
-
-        // orphanRemoval=true on Claim.riskFlags means clearing this list
-        // deletes the old ClaimRiskFlag rows from the database automatically
-        claim.getRiskFlags().clear();
-        claim.getRiskFlags().addAll(triggeredFlags);
-
-        int riskScore = riskScoreCalculator.calculate(triggeredFlags);
-        claim.setRiskScore(riskScore);
-        claim.setStatus(triggeredFlags.isEmpty() ? ClaimStatus.CHECKED_CLEAN : ClaimStatus.CHECKED_FLAGGED);
-
-        claim = claimRepository.save(claim);
+        claim = applyScreening(claim);
         return toResponse(claim);
     }
 
@@ -217,10 +217,30 @@ public class ClaimService {
         claimDoctor.setConfirmed(true);
         claimDoctorRepository.save(claimDoctor);
 
-        // Re-fetch so the response reflects the updated confirmation status
         claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new ResourceNotFoundException("Claim not found with id: " + claimId));
+        // Confirmation changes the screening result, so the flags are rebuilt here.
+        claim = applyScreening(claim);
         return toResponse(claim);
+    }
+
+    private Claim applyScreening(Claim claim) {
+        List<DenialRule> activeRules = denialRuleRepository
+                .findByClinicIdAndActiveTrue(claim.getClinic().getId());
+        List<ClaimRiskFlag> triggeredFlags = ruleEngineService.evaluate(claim, activeRules);
+
+        claim.getRiskFlags().clear();
+        claim.getRiskFlags().addAll(triggeredFlags);
+
+        claim.setRiskScore(riskScoreCalculator.calculate(triggeredFlags));
+        claim.setStatus(triggeredFlags.isEmpty() ? ClaimStatus.CHECKED_CLEAN : ClaimStatus.CHECKED_FLAGGED);
+        return claimRepository.save(claim);
+    }
+
+    private boolean allDoctorsConfirmed(Claim claim) {
+        return !claim.getClaimDoctors().isEmpty()
+                && claim.getClaimDoctors().stream()
+                        .allMatch(doctor -> Boolean.TRUE.equals(doctor.getConfirmed()));
     }
 
     private boolean isEditable(ClaimStatus status) {
@@ -236,12 +256,32 @@ public class ClaimService {
         if (!claim.getClinic().getId().equals(clinicId)) {
             throw new ResourceNotFoundException("Claim not found with id: " + id);
         }
+        if (currentUserProvider.getCurrentUser().getUser().getRole() == Role.DOCTOR) {
+            Long doctorId = currentUserProvider.getCurrentUserId();
+            boolean assigned = claim.getClaimDoctors().stream()
+                    .anyMatch(entry -> entry.getDoctor().getId().equals(doctorId));
+            if (!assigned) {
+                throw new ResourceNotFoundException("Claim not found with id: " + id);
+            }
+        }
         return claim;
+    }
+
+    private Insurer requireInsurer(Long insurerId, Long clinicId) {
+        Insurer insurer = insurerRepository.findById(insurerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Insurer not found with id: " + insurerId));
+        if (insurer.getClinic() == null || !insurer.getClinic().getId().equals(clinicId)) {
+            throw new ResourceNotFoundException("Insurer not found with id: " + insurerId);
+        }
+        return insurer;
     }
 
     // ---------- helpers to build the join-table rows ----------
 
     private void attachDoctors(Claim claim, List<Long> doctorIds, Long clinicId) {
+        if (doctorIds.size() != new HashSet<>(doctorIds).size()) {
+            throw new IllegalArgumentException("Each doctor can only be assigned once");
+        }
         for (Long doctorId : doctorIds) {
             User doctor = userRepository.findById(doctorId)
                     .orElseThrow(() -> new ResourceNotFoundException("Doctor not found with id: " + doctorId));
@@ -262,10 +302,16 @@ public class ClaimService {
         }
     }
 
-    private void attachDiagnosisCodes(Claim claim, List<Long> diagnosisCodeIds) {
+    private void attachDiagnosisCodes(Claim claim, List<Long> diagnosisCodeIds, Long clinicId) {
+        if (diagnosisCodeIds.size() != new HashSet<>(diagnosisCodeIds).size()) {
+            throw new IllegalArgumentException("Each diagnosis code can only be added once");
+        }
         for (Long codeId : diagnosisCodeIds) {
             DiagnosisCode diagnosisCode = diagnosisCodeRepository.findById(codeId)
                     .orElseThrow(() -> new ResourceNotFoundException("Diagnosis code not found with id: " + codeId));
+            if (diagnosisCode.getClinic() == null || !diagnosisCode.getClinic().getId().equals(clinicId)) {
+                throw new ResourceNotFoundException("Diagnosis code not found with id: " + codeId);
+            }
 
             ClaimDiagnosisCode claimDiagnosisCode = ClaimDiagnosisCode.builder()
                     .claim(claim)
@@ -275,11 +321,19 @@ public class ClaimService {
         }
     }
 
-    private void attachProcedureCodes(Claim claim, List<ProcedureCodeItem> procedureCodeItems) {
+    private void attachProcedureCodes(Claim claim, List<ProcedureCodeItem> procedureCodeItems, Long clinicId) {
+        Set<Long> seen = new HashSet<>();
         for (ProcedureCodeItem item : procedureCodeItems) {
+            if (!seen.add(item.getProcedureCodeId())) {
+                throw new IllegalArgumentException("Each procedure code can only be added once");
+            }
             ProcedureCode procedureCode = procedureCodeRepository.findById(item.getProcedureCodeId())
                     .orElseThrow(() -> new ResourceNotFoundException(
                             "Procedure code not found with id: " + item.getProcedureCodeId()));
+            if (procedureCode.getClinic() == null || !procedureCode.getClinic().getId().equals(clinicId)) {
+                throw new ResourceNotFoundException(
+                        "Procedure code not found with id: " + item.getProcedureCodeId());
+            }
 
             ClaimProcedureCode claimProcedureCode = ClaimProcedureCode.builder()
                     .claim(claim)
@@ -287,6 +341,22 @@ public class ClaimService {
                     .modifier(item.getModifier())
                     .build();
             claim.getClaimProcedureCodes().add(claimProcedureCode);
+        }
+    }
+
+    private String conditionField(DenialRule rule) {
+        if (rule.getConditionLogic() == null) {
+            return null;
+        }
+        try {
+            JsonNode condition = objectMapper.readTree(rule.getConditionLogic());
+            JsonNode field = condition.get("field");
+            if (field == null || field.isNull()) {
+                return null;
+            }
+            return field.asText();
+        } catch (Exception ex) {
+            return null;
         }
     }
 
@@ -325,6 +395,7 @@ public class ClaimService {
                         .ruleName(rf.getDenialRule().getRuleName())
                         .severity(rf.getDenialRule().getSeverity())
                         .message(rf.getTriggeredMessage())
+                        .conditionField(conditionField(rf.getDenialRule()))
                         .build())
                 .toList();
 

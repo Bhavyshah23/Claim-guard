@@ -14,7 +14,7 @@ import AddCircleOutlined from '@mui/icons-material/AddCircleOutlined';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
 import PageHeader from '../../components/layout/PageHeader';
 import { fetchClaims } from '../../api/claimsApi';
-import { claimStatusMeta } from '../../utils/claimStatus';
+import { claimStatusMeta, onlyWaitingOnDoctor } from '../../utils/claimStatus';
 import { riskScoreColor } from '../../utils/severity';
 
 const EDITABLE = ['DRAFT', 'CHECKED_CLEAN', 'CHECKED_FLAGGED'];
@@ -40,13 +40,12 @@ const COLUMNS = [
   },
 ];
 
-function needsDoctor(claim) {
-  return (claim.doctors ?? []).some((doctor) => !doctor.confirmed);
-}
-
 function columnFor(claim) {
-  if (claim.status === 'DRAFT' || claim.status === 'CHECKED_FLAGGED') return 'fix';
-  if (claim.status === 'CHECKED_CLEAN' && needsDoctor(claim)) return 'doctor';
+  if (claim.status === 'DRAFT') return 'fix';
+  if (claim.status === 'CHECKED_FLAGGED') {
+    return onlyWaitingOnDoctor(claim) ? 'doctor' : 'fix';
+  }
+  if (claim.status === 'CHECKED_CLEAN' && onlyWaitingOnDoctor(claim)) return 'doctor';
   if (claim.status === 'CHECKED_CLEAN') return 'ready';
   return null;
 }

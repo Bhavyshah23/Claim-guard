@@ -70,7 +70,7 @@ claimguard/
 
 ### Backend
 
-Create `claimguard-backend/src/main/resources/application-local.properties` with your MySQL credentials, then run:
+Create `claimguard-backend/src/main/resources/application-local.properties` from `application-local.properties.example` and set your MySQL password and a JWT secret, then run:
 
 ```bash
 cd claimguard-backend
