@@ -9,7 +9,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Drawer,
   IconButton,
   InputAdornment,
   Skeleton,
@@ -32,6 +31,7 @@ import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import LocalHospitalOutlined from '@mui/icons-material/LocalHospitalOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import PhonePopup from '../../components/layout/PhonePopup';
 import { ReferenceKpis, ReferenceRail } from '../../components/layout/ReferenceManagement';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
@@ -265,11 +265,10 @@ export default function CodeCatalogPage() {
       <ReferenceRail title="Code Overview" total={diagnosisCodes.length+procedureCodes.length} items={[{label:'Diagnosis',value:diagnosisCodes.length,color:'#11a98d'},{label:'Procedure',value:procedureCodes.length,color:'#4c8de6'}]} actions={[{label:'Add Code',onClick:()=>{setForm(EMPTY_FORM);setFormError(null);setDrawerOpen(true);}},{label:'Claims',to:'/admin/claims'},{label:'Rules',to:'/admin/rules'}]} />
       </Box>
 
-      <Drawer
-        anchor="right"
+      <PhonePopup
         open={drawerOpen}
         onClose={() => !submitting && setDrawerOpen(false)}
-        PaperProps={{ sx: { width: { xs: '100%', sm: 420 } } }}
+        desktopWidth={420}
       >
         <Box component="form" onSubmit={handleSave} sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           <Box sx={{ px: 3, py: 2.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -310,7 +309,7 @@ export default function CodeCatalogPage() {
             </Button>
           </Box>
         </Box>
-      </Drawer>
+      </PhonePopup>
 
       <Dialog open={Boolean(deleteTarget)} onClose={() => !deleting && setDeleteTarget(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Remove code?</DialogTitle>

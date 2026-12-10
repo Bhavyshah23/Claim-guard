@@ -9,7 +9,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Drawer,
   IconButton,
   InputAdornment,
   Skeleton,
@@ -31,6 +30,7 @@ import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import PhonePopup from '../../components/layout/PhonePopup';
 import { ReferenceKpis, ReferenceRail } from '../../components/layout/ReferenceManagement';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
@@ -238,11 +238,10 @@ export default function InsurerManagementPage() {
       <ReferenceRail title="Insurer Overview" total={insurers.length} items={[{label:'With Notes',value:insurers.filter(i=>i.rulesNotes?.trim()).length,color:'#11ad8d'},{label:'Without Notes',value:insurers.filter(i=>!i.rulesNotes?.trim()).length,color:'#4994e7'}]} actions={[{label:'Add Insurer',onClick:openCreate},{label:'Claims',to:'/admin/claims'},{label:'Dashboard',to:'/admin/dashboard'}]} />
       </Box>
 
-      <Drawer
-        anchor="right"
+      <PhonePopup
         open={drawerOpen}
         onClose={() => !submitting && setDrawerOpen(false)}
-        PaperProps={{ sx: { width: { xs: '100%', sm: 420 } } }}
+        desktopWidth={420}
       >
         <Box component="form" onSubmit={handleSave} sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           <Box sx={{ px: 3, py: 2.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -279,7 +278,7 @@ export default function InsurerManagementPage() {
             </Button>
           </Box>
         </Box>
-      </Drawer>
+      </PhonePopup>
 
       <Dialog open={Boolean(deleteTarget)} onClose={() => !deleting && setDeleteTarget(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Remove insurer?</DialogTitle>

@@ -15,7 +15,6 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
-  Drawer,
   IconButton,
   List,
   ListItem,
@@ -35,7 +34,6 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import { useAuth } from '../../context/AuthContext';
 import { NAV_ITEMS, ROLE_META } from '../../config/navigation';
 
-const SIDEBAR_WIDTH = 296;
 const SIDEBAR_BG = '#00333A';
 const ACTIVE_BG = 'linear-gradient(100deg, #087e7a, #06b9a8)';
 const ACTIVE_BORDER = '#14B8A6';
@@ -251,28 +249,27 @@ export default function AppShell() {
 
   return (
     <Box className={isWorkspace ? `cg-admin-shell cg-role-${String(role).toLowerCase().replaceAll('_', '-')}` : undefined} sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
-      <Box sx={{ display: { xs: 'none', md: 'block' }, flexShrink: 0, width: SIDEBAR_WIDTH }}>
-        <Box sx={{ position: 'fixed', top: 0, left: 0, bottom: 0, width: SIDEBAR_WIDTH }}>
-          {sidebar}
-        </Box>
-      </Box>
-
-      <Drawer
-        variant="temporary"
+      <Dialog
+        className="cg-nav-popup"
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        ModalProps={{ keepMounted: true }}
-        sx={{
-          display: { xs: 'block', md: 'none' },
-          '& .MuiDrawer-paper': {
-            width: SIDEBAR_WIDTH,
-            bgcolor: SIDEBAR_BG,
-            boxSizing: 'border-box',
+        fullWidth
+        maxWidth="xs"
+        slotProps={{
+          paper: {
+            sx: {
+              m: 2,
+              width: 'calc(100% - 32px)',
+              maxHeight: 'calc(100% - 32px)',
+              borderRadius: '18px',
+              overflow: 'hidden',
+              bgcolor: SIDEBAR_BG,
+            },
           },
         }}
       >
         {sidebar}
-      </Drawer>
+      </Dialog>
 
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <AppBar
@@ -291,7 +288,7 @@ export default function AppShell() {
               edge="start"
               aria-label="Open navigation"
               onClick={() => setDrawerOpen(true)}
-              sx={{ display: { md: 'none' }, color: 'text.primary', mr: 0.5 }}
+              sx={{ color: 'text.primary', mr: 0.5 }}
             >
               <MenuIcon sx={{ fontSize: 22 }} />
             </IconButton>

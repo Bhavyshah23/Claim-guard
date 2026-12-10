@@ -17,7 +17,7 @@
             url('../../assets/top-waves.svg') no-repeat top right/100% 250px!important;
 }
 .cg-admin-shell .cg-admin-main:after{
- content:'';position:fixed;bottom:0;left:296px;right:0;height:160px;z-index:-1;pointer-events:none;
+ content:'';position:fixed;bottom:0;left:0;right:0;height:160px;z-index:-1;pointer-events:none;
  background:url('../../assets/bottom-waves.svg') no-repeat bottom center/100% 160px!important;
  opacity:.75!important;
 }
@@ -106,5 +106,14 @@
  .cg-admin-shell .cg-reference-topbar-search{display:none}
  .cg-admin-shell .cg-admin-main:before{background-size:240px 115px,auto!important}
 }
+.cg-admin-shell .cg-admin-main{padding:16px!important}
+.cg-admin-shell .cg-admin-main > .MuiBox-root{
+ background:#fff;border-radius:18px;border:1px solid rgba(255,255,255,.85);
+ box-shadow:0 18px 42px rgba(6,40,60,.18);padding:18px 16px 22px;
+ max-height:calc(100vh - 120px);overflow:auto;
+}
+.cg-nav-popup .cg-sidebar-profile{display:block!important}
+.cg-nav-popup .cg-reference-pulse{display:none}
+.cg-phone-popup .MuiDialog-paper > *{max-height:calc(100vh - 24px)}
 @media(prefers-reduced-motion:reduce){.cg-admin-shell *{transition:none!important}}
 

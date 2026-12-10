@@ -10,7 +10,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Drawer,
   IconButton,
   InputAdornment,
   MenuItem,
@@ -34,6 +33,7 @@ import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
 import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
 import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import PhonePopup from '../../components/layout/PhonePopup';
 import { ReferenceKpis } from '../../components/layout/ReferenceManagement';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
@@ -521,12 +521,7 @@ export default function PatientManagementPage() {
         )}
       </Box>
 
-      <Drawer
-        anchor="right"
-        open={drawerOpen}
-        onClose={requestCloseDrawer}
-        PaperProps={{ sx: { width: { xs: '100%', sm: 420 }, p: 0 } }}
-      >
+      <PhonePopup open={drawerOpen} onClose={requestCloseDrawer} desktopWidth={420}>
         <Box
           component="form"
           onSubmit={handleSubmit}
@@ -628,7 +623,7 @@ export default function PatientManagementPage() {
             </Button>
           </Box>
         </Box>
-      </Drawer>
+      </PhonePopup>
 
       <Dialog open={discardOpen} onClose={() => setDiscardOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 18, fontWeight: 700 }}>Discard changes?</DialogTitle>

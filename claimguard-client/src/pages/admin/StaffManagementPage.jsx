@@ -12,7 +12,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Drawer,
   IconButton,
   InputAdornment,
   Skeleton,
@@ -37,6 +36,7 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined';
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import PhonePopup from '../../components/layout/PhonePopup';
 import { ReferenceKpis, ReferenceRail } from '../../components/layout/ReferenceManagement';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
@@ -482,14 +482,7 @@ export default function StaffManagementPage() {
       <ReferenceRail title="Staff Overview" total={counts.total} items={[{label:'Doctors',value:counts.DOCTOR,color:'#13b29a'},{label:'Billing Staff',value:counts.BILLING_STAFF,color:'#4c8de6'},{label:'Admins',value:counts.ADMIN,color:'#f5a151'}]} actions={[{label:'Add Staff',onClick:openDrawer},{label:'Dashboard',to:'/admin/dashboard'},{label:'Rules',to:'/admin/rules'}]} />
       </Box>
 
-      <Drawer
-        anchor="right"
-        open={drawerOpen}
-        onClose={requestClose}
-        slotProps={{
-          paper: { sx: { width: { xs: '100%', sm: 440 }, bgcolor: 'background.paper' } },
-        }}
-      >
+      <PhonePopup open={drawerOpen} onClose={requestClose} desktopWidth={440}>
         <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
           <Box
             sx={{
@@ -610,7 +603,7 @@ export default function StaffManagementPage() {
             </Button>
           </Box>
         </Box>
-      </Drawer>
+      </PhonePopup>
 
       <Dialog open={discardOpen} onClose={() => setDiscardOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 18, fontWeight: 700 }}>Discard changes?</DialogTitle>

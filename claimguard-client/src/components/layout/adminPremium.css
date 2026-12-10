@@ -3,7 +3,7 @@
 .cg-admin-shell .MuiDrawer-paper { background: linear-gradient(155deg,#002f38,#00464a 65%,#007c76) !important; }
 .cg-admin-main { position:relative; isolation:isolate; min-height:calc(100vh - 64px); background: linear-gradient(120deg,rgba(244,251,255,.92),rgba(219,244,252,.78) 55%,rgba(222,250,247,.9)); }
 .cg-admin-main:before {content:'';position:absolute;inset:0 0 auto 0;height:230px;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 75% 0%,rgba(69,214,208,.36),transparent 55%),linear-gradient(155deg,transparent 45%,rgba(59,202,200,.13) 46%,rgba(59,202,200,.08) 52%,transparent 53%);}
-.cg-admin-main:after {content:'';position:fixed;bottom:0;right:0;left:236px;height:105px;pointer-events:none;z-index:-1;opacity:.62;background:radial-gradient(ellipse 85% 55% at 80% 115%,rgba(9,192,181,.47) 0%,rgba(9,192,181,.20) 52%,transparent 53%),radial-gradient(ellipse 85% 75% at 32% 128%,rgba(30,175,197,.22) 0%,rgba(30,175,197,.15) 55%,transparent 56%);}
+.cg-admin-main:after {content:'';position:fixed;bottom:0;right:0;left:0;height:105px;pointer-events:none;z-index:-1;opacity:.62;background:radial-gradient(ellipse 85% 55% at 80% 115%,rgba(9,192,181,.47) 0%,rgba(9,192,181,.20) 52%,transparent 53%),radial-gradient(ellipse 85% 75% at 32% 128%,rgba(30,175,197,.22) 0%,rgba(30,175,197,.15) 55%,transparent 56%);}
 .cg-admin-main > .MuiBox-root {max-width:1600px !important;}
 .cg-admin-main .MuiCard-root,.cg-admin-main .MuiPaper-root:not(.MuiMenu-paper):not(.MuiDrawer-paper):not(.MuiDialog-paper) {border-radius:18px; border:1px solid rgba(173,222,232,.68);box-shadow:0 7px 18px rgba(14,89,110,.09),0 2px 4px rgba(14,89,110,.05);}
 .cg-admin-main .MuiCard-root {background:rgba(255,255,255,.94);}

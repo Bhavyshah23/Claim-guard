@@ -11,7 +11,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Drawer,
   IconButton,
   MenuItem,
   Skeleton,
@@ -34,6 +33,7 @@ import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import RuleOutlined from '@mui/icons-material/RuleOutlined';
 import PageHeader from '../../components/layout/PageHeader';
+import PhonePopup from '../../components/layout/PhonePopup';
 import { ReferenceKpis, ReferenceRail } from '../../components/layout/ReferenceManagement';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import VerifiedOutlined from '@mui/icons-material/VerifiedOutlined';
@@ -541,14 +541,7 @@ export default function RuleConfigurationPage({ readOnly = false }) {
 
       {!readOnly && (
       <>
-      <Drawer
-        anchor="right"
-        open={drawerOpen}
-        onClose={requestClose}
-        slotProps={{
-          paper: { sx: { width: { xs: '100%', sm: 540 }, bgcolor: 'background.paper' } },
-        }}
-      >
+      <PhonePopup open={drawerOpen} onClose={requestClose} desktopWidth={540}>
         <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
           <Box
             sx={{
@@ -695,7 +688,7 @@ export default function RuleConfigurationPage({ readOnly = false }) {
             </Button>
           </Box>
         </Box>
-      </Drawer>
+      </PhonePopup>
 
       <Dialog open={discardOpen} onClose={() => setDiscardOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 18, fontWeight: 700 }}>Discard changes?</DialogTitle>

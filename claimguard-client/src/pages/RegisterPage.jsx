@@ -94,7 +94,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthLayout>
+    <AuthLayout sideLabel="Sign up">
       <Typography variant="h4" sx={{ fontWeight: 700 }}>
         Set up your clinic
       </Typography>
